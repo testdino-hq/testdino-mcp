@@ -3,6 +3,7 @@ import { hostedTool } from "../../../src/hosted/index.js";
 import {
   assertCardsPresent,
   refreshTools,
+  withNote,
   type Tool,
 } from "../../../scripts/sync-hosted.js";
 
@@ -70,9 +71,38 @@ describe("refreshTools (partial refresh)", () => {
     ]);
   });
 
+  it("refuses a named tool that was never captured, which needs a full refresh", () => {
+    expect(() => refreshTools(current, hosted, ["c"])).toThrow(
+      "c not captured yet: a new tool needs a full refresh"
+    );
+  });
+
   it("refuses a named tool the hosted MCP no longer has", () => {
     expect(() => refreshTools([{ name: "gone" }], hosted, ["gone"])).toThrow(
       "gone is not on the hosted MCP"
+    );
+  });
+});
+
+describe("withNote", () => {
+  const note = (sha: string) =>
+    ` Partial refresh: a from master @ ${sha}; the next full refresh removes this note.`;
+
+  it("adds the note once and replaces it on a repeat refresh of the same tools", () => {
+    const once = withNote("Captured.", " Partial refresh: a from", note("111"));
+    expect(withNote(once, " Partial refresh: a from", note("222"))).toBe(
+      "Captured." + note("222")
+    );
+  });
+
+  it("keeps the note of a refresh of other tools", () => {
+    const first = withNote(
+      "Captured.",
+      " Partial refresh: a from",
+      note("111")
+    );
+    expect(withNote(first, " Partial refresh: b from", " b.")).toBe(
+      "Captured." + note("111") + " b."
     );
   });
 });

@@ -13,6 +13,3 @@ export function hostedTool(name: string): HostedTool {
   }
   return tool;
 }
-
-/** The text the hosted MCP sends every agent when it connects. */
-export const HOSTED_INSTRUCTIONS = hostedCatalogue.instructions ?? undefined;
