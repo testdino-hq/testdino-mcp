@@ -1,6 +1,6 @@
 {
   "name": "@testdino/mcp",
-  "version": "2.2.4",
+  "version": "2.2.5",
   "mcpName": "io.github.testdino-hq/testdino-mcp",
   "type": "module",
   "main": "dist/index.js",
