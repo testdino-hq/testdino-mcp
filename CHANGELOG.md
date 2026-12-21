@@ -34,6 +34,8 @@ descriptions, parameters, refusals and connect-time guidance.
   issues with `updates.removeIssues`, `list_testruns` `search` also matches a
   commit SHA prefix, and `get_rerun_selection` / `rerun_test` take
   `excludeTestIds`.
+- **A re-run or test run start that times out says it may have started** and
+  how to check, instead of "TestDino could not be reached".
 - **Empty text is sent as given** when creating a manual test case or suite,
   or linking an automated test, instead of being dropped.
 

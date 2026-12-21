@@ -244,6 +244,7 @@ const PASSTHROUGH_TOOLS = new Set(["show_audit_report"]);
 function errorResult(name: string, error: unknown): ToolResult {
   let root: unknown = error;
   let unreachable = false;
+  let unreachableMessage = "TestDino could not be reached.";
   for (let e: unknown = error; e instanceof Error; e = e.cause) {
     if (e instanceof ApiError) {
       return toolResultFromCaptured(e.statusCode, e.body);
@@ -254,6 +255,12 @@ function errorResult(name: string, error: unknown): ToolResult {
       e.message.startsWith("API request timed out")
     ) {
       unreachable = true;
+      // A timed-out re-run or run start may have reached CI: keep postRerun's how-to-check sentence.
+      const started = e.message.match(
+        /\. (The .+ may already have started.*)$/s
+      );
+      if (started)
+        unreachableMessage = `TestDino did not answer in time. ${started[1]}`;
     }
     root = e;
   }
@@ -263,7 +270,7 @@ function errorResult(name: string, error: unknown): ToolResult {
       success: false,
       error: {
         code: "UPSTREAM_ERROR",
-        message: "TestDino could not be reached.",
+        message: unreachableMessage,
       },
     });
   }

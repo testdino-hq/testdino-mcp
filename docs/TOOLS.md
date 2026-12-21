@@ -1943,7 +1943,7 @@ Two 409s refuse the timing rather than the selection: `RUN_NOT_FINALIZED` (the r
 
 A missing `confirm`, a non-boolean `confirm`, a `mode` other than `same-commit` / `latest`, a malformed `runId` or test id, more than 10000 ids, or more than 10 tags are refused by input validation before any request.
 
-The request waits up to 30 seconds. If it times out, the result says the re-run may already have started: check `list_testruns` or the repository's GitHub Actions before calling again.
+The request waits up to 30 seconds. If it times out, the result is `502 UPSTREAM_ERROR` whose message says the re-run may already have started: check `list_testruns` or the repository's GitHub Actions before calling again.
 
 Other failures follow [Responses and errors](#responses-and-errors).
 
@@ -1971,7 +1971,7 @@ Always two calls:
 
 `branch` has no default: ask the user. It is trimmed before it is checked. A spec path is relative to the Playwright `rootDir`: an absolute path or a `..` segment is refused. To re-run a finished run's failures, use `rerun_test` instead.
 
-The package waits up to 30 seconds for the start. If that times out, the run may already have started: check `list_testruns` or the repository's GitHub Actions before calling again.
+The package waits up to 30 seconds for the start. If that times out, the result is `502 UPSTREAM_ERROR` whose message says the run may already have started: check `list_testruns` or the repository's GitHub Actions before calling again.
 
 ### Parameters
 

@@ -106,6 +106,44 @@ describe("errors from the package itself", () => {
     }
   });
 
+  it("a timed-out run start says it may have started and how to check", async () => {
+    process.env.TESTDINO_PAT = "td_pat_test";
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    globalThis.fetch = vi.fn(
+      (_url: unknown, init?: { signal?: AbortSignal }) =>
+        new Promise((_, reject) => {
+          init?.signal?.addEventListener("abort", () =>
+            reject(new DOMException("aborted", "AbortError"))
+          );
+        })
+    ) as unknown as typeof fetch;
+    try {
+      const pending = client.callTool({
+        name: "run_selected_tests",
+        arguments: {
+          projectId: "p1",
+          branch: "main",
+          files: ["tests/a.spec.ts"],
+          confirm_token: "t1",
+        },
+      });
+      await vi.advanceTimersByTimeAsync(30_000);
+      const r = await pending;
+      expect(r.isError).toBe(true);
+      expect(JSON.parse(text(r))).toMatchObject({
+        statusCode: 502,
+        error: {
+          code: "UPSTREAM_ERROR",
+          message:
+            "TestDino did not answer in time. The run may already have started — check list_testruns or the repository's GitHub Actions before calling this again.",
+        },
+        hint: SERVER_ERROR_HINT,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("a code bug: coded INTERNAL_ERROR, never the raw JS message", async () => {
     process.env.TESTDINO_PAT = "td_pat_test";
     globalThis.fetch = vi.fn(async () => {
