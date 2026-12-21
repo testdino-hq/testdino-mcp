@@ -5,48 +5,14 @@
 import { endpoints } from "../../lib/endpoints.js";
 import { apiRequestJson } from "../../lib/request.js";
 import { getApiKey } from "../../lib/env.js";
+import { hostedTool } from "../../hosted/index.js";
 
 interface GetManualRunArgs {
   projectId: string;
   runId: string;
 }
 
-export const getManualRunTool = {
-  name: "get_manual_run",
-  title: "Get Manual Test Run",
-  description:
-    'Get the full details of one manual test run: name, status, environment, linked release, test stats (total/passed/failed/blocked/untested), contributors, attachments, linked issues. runId accepts either the internal _id or a counter-style ID like "RUN-12".',
-  inputSchema: {
-    type: "object",
-    properties: {
-      projectId: {
-        type: "string",
-        description: "Project ID",
-      },
-      runId: {
-        type: "string",
-        description: "Internal _id or counter-style ID",
-      },
-    },
-    required: ["projectId", "runId"],
-    additionalProperties: false,
-    $schema: "http://json-schema.org/draft-07/schema#",
-  },
-  annotations: {
-    readOnlyHint: true,
-    destructiveHint: false,
-    openWorldHint: false,
-  },
-  execution: {
-    taskSupport: "forbidden",
-  },
-  _meta: {
-    ui: {
-      resourceUri: "ui://testdino/tool/get_manual_run/v1",
-    },
-    "ui/resourceUri": "ui://testdino/tool/get_manual_run/v1",
-  },
-};
+export const getManualRunTool = hostedTool("get_manual_run");
 
 export async function handleGetManualRun(args?: GetManualRunArgs) {
   const token = getApiKey(args);

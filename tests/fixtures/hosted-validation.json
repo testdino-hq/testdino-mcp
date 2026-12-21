@@ -1,5 +1,5 @@
 {
-  "source": "hosted MCP on staging, tools whose schema matches hosted-catalogue.json testcase_ids and find limits (nullable arrays and strings) captured from microservices master @ c26673114 (TDV2-1144). Partial refresh: create_manual_test_case, list_manual_test_cases from microservices master @ 6ab01bd7a (2026-12-18); the rest is from the earlier capture. The next full refresh removes this note.",
+  "source": "zod refusals of the hosted MCP, captured by scripts/sync-hosted.ts from microservices master @ ef3791f6e (2026-12-21).",
   "cases": [
     {
       "label": "required string",

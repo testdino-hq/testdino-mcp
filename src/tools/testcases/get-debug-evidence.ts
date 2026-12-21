@@ -12,6 +12,7 @@ import {
   formatApiErrorBody,
 } from "../../lib/request.js";
 import { getApiKey } from "../../lib/env.js";
+import { hostedTool } from "../../hosted/index.js";
 
 interface GetDebugEvidenceArgs {
   projectId: string;
@@ -25,84 +26,7 @@ interface GetDebugEvidenceArgs {
   maxLength?: number;
 }
 
-export const getDebugEvidenceTool = {
-  name: "get_debug_evidence",
-  title: "Get Debug Evidence",
-  description:
-    'Start every failing-test investigation here. One call returns the whole cheap tier of the evidence ladder: the full error message, the computed flake verdict with its per-attempt failure signatures, the regression boundary (the last run this test passed and the first it failed), and download links for the trace, error-context and the expected/actual/diff images on a visual failure. Read all of it before forming a hypothesis. The verdict says whether the failure repeats, never why, so it rules fixes out rather than pointing at a cause; the boundary turns "why does this fail" into "what changed between these two runs", which is a far smaller question. Artifact links are minutes-scale: download what you need immediately, and call this again to mint fresh ones rather than treating an expired link as a missing artifact. Debugging several failures from one run? Pass them all in testcase_ids with testrun_id: one call, with the shared rules and environment sent once.',
-  inputSchema: {
-    type: "object",
-    properties: {
-      projectId: {
-        type: "string",
-        description: "Project ID (e.g. project_<id>)",
-      },
-      testcase_name: {
-        type: "string",
-        description: "Full test title. Give this or testcase_id.",
-      },
-      testcase_id: {
-        type: "string",
-        description: "The case's pw_test_id — exact, so prefer it when known.",
-      },
-      testcase_ids: {
-        anyOf: [
-          {
-            type: "array",
-            items: {
-              type: "string",
-              minLength: 1,
-            },
-            maxItems: 10,
-          },
-          {
-            type: "null",
-          },
-        ],
-        description:
-          "Several pw_test_ids from one run, instead of testcase_id. Needs testrun_id. Always JSON, under `tests`.",
-      },
-      testrun_id: {
-        type: "string",
-        description:
-          "Run scope. Omit to use the most recently started run carrying this case.",
-      },
-      suite_file_path: {
-        type: "string",
-        description:
-          "Spec file path — only needed when the title is shared across files.",
-      },
-      format: {
-        type: "string",
-        enum: ["json", "md"],
-        description:
-          'Response shape. "md" is markdown, and markedly cheaper for the same content.',
-      },
-      include_instructions: {
-        type: "boolean",
-        description:
-          "Default false: the response carries short debugging rules. Set true for the full procedure and the trace runbook.",
-      },
-      maxLength: {
-        type: "integer",
-        exclusiveMinimum: 0,
-        description:
-          'Cap the markdown length. Applies to format="md" only; anything cut is announced in the output. JSON is never truncated, because a cut payload would not parse and would read as a complete one.',
-      },
-    },
-    required: ["projectId"],
-    additionalProperties: false,
-    $schema: "http://json-schema.org/draft-07/schema#",
-  },
-  annotations: {
-    readOnlyHint: true,
-    destructiveHint: false,
-    openWorldHint: false,
-  },
-  execution: {
-    taskSupport: "forbidden",
-  },
-};
+export const getDebugEvidenceTool = hostedTool("get_debug_evidence");
 
 export async function handleGetDebugEvidence(args?: GetDebugEvidenceArgs) {
   const token = getApiKey(args);

@@ -5,6 +5,7 @@
 import { endpoints } from "../../lib/endpoints.js";
 import { ApiError, apiRequestJson } from "../../lib/request.js";
 import { getApiKey } from "../../lib/env.js";
+import { hostedTool } from "../../hosted/index.js";
 
 type TestStep = Record<string, unknown>;
 type FileData = Record<string, unknown>;
@@ -62,48 +63,7 @@ interface UpdateManualTestCaseArgs {
   updates: ManualTestCaseUpdates;
 }
 
-export const updateManualTestCaseTool = {
-  name: "update_manual_test_case",
-  title: "Update Manual Test Case",
-  description:
-    'Modify an existing manual test case. Send only the fields you want to change inside the updates object — omit everything else. Requires write permission. IMPORTANT: steps is a full replacement — passing a steps array overwrites all existing steps. Always call get_manual_test_case() first to read current steps before modifying them. Files cannot be added or removed over MCP — tell the user to use the TestDino UI. To add comments, pass updates.comments as an array of comment-body strings — each is appended as a new comment (PAT owner is author). Cap of 20 comments/case is enforced. To link issues, pass updates.issues as an array of ticket keys (e.g. ["PROJ-123","ENG-9"]). Every key is looked up in the project\'s connected trackers (Jira and/or Linear) and must resolve in exactly one — the whole call fails with 409 INTEGRATION_NOT_CONNECTED when neither is connected (tell the user to connect Jira or Linear in Settings → Integrations), 400 naming a key that exists in both trackers (pass that entry as { "provider": "jira" | "linear", "displayId": "KEY" } instead of a bare string), or 400 naming the keys that do not resolve. Nothing is written unless all keys resolve. Duplicate displayIds on the case are skipped.',
-  inputSchema: {
-    type: "object",
-    properties: {
-      projectId: {
-        type: "string",
-        description: "Project ID",
-      },
-      caseId: {
-        type: "string",
-        description: 'Internal _id or "TC-123" style ID',
-      },
-      updates: {
-        type: "object",
-        additionalProperties: {},
-        description:
-          "Fields to update: title (alias: name), description, preconditions, postconditions, status, steps, priority, severity, type, layer, behavior, automationStatus, tags, flags, customFields, comments (array of strings to append), issues (array of ticket keys to link, resolved against the connected Jira / Linear)…",
-      },
-    },
-    required: ["projectId", "caseId", "updates"],
-    additionalProperties: false,
-    $schema: "http://json-schema.org/draft-07/schema#",
-  },
-  annotations: {
-    readOnlyHint: false,
-    destructiveHint: true,
-    openWorldHint: false,
-  },
-  execution: {
-    taskSupport: "forbidden",
-  },
-  _meta: {
-    ui: {
-      resourceUri: "ui://testdino/tool/update_manual_test_case/v1",
-    },
-    "ui/resourceUri": "ui://testdino/tool/update_manual_test_case/v1",
-  },
-};
+export const updateManualTestCaseTool = hostedTool("update_manual_test_case");
 
 export async function handleUpdateManualTestCase(
   args?: UpdateManualTestCaseArgs

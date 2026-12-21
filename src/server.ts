@@ -32,6 +32,7 @@ import {
 import { FIX_PROMPT_TEXT, PROMPTS } from "./prompts/index.js";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
+import { HOSTED_INSTRUCTIONS } from "./hosted/index.js";
 
 // Import tools
 import {
@@ -267,6 +268,7 @@ export function createServer(): Server {
         resources: {},
         prompts: {},
       },
+      instructions: HOSTED_INSTRUCTIONS,
     }
   );
 

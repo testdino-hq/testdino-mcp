@@ -5,6 +5,7 @@
 import { endpoints } from "../../lib/endpoints.js";
 import { apiRequestJson } from "../../lib/request.js";
 import { getApiKey } from "../../lib/env.js";
+import { hostedTool } from "../../hosted/index.js";
 
 interface ListManualTestSuitesArgs {
   projectId: string;
@@ -16,41 +17,7 @@ interface ListManualTestSuitesParams {
   parentSuiteId?: string;
 }
 
-export const listManualTestSuitesTool = {
-  name: "list_manual_test_suites",
-  title: "List Manual Test Suites",
-  description:
-    "Get the test suite folder hierarchy for a project. Returns suite IDs, names, parent relationships, and child counts. ALWAYS call this before create_manual_test_case — you need the exact suiteName (case-sensitive) to create a test case. Pass parentSuiteId to list only the direct children of a specific suite.",
-  inputSchema: {
-    type: "object",
-    properties: {
-      projectId: {
-        type: "string",
-        description: "Project ID",
-      },
-      parentSuiteId: {
-        type: "string",
-      },
-    },
-    required: ["projectId"],
-    additionalProperties: false,
-    $schema: "http://json-schema.org/draft-07/schema#",
-  },
-  annotations: {
-    readOnlyHint: true,
-    destructiveHint: false,
-    openWorldHint: false,
-  },
-  execution: {
-    taskSupport: "forbidden",
-  },
-  _meta: {
-    ui: {
-      resourceUri: "ui://testdino/tool/list_manual_test_suites/v1",
-    },
-    "ui/resourceUri": "ui://testdino/tool/list_manual_test_suites/v1",
-  },
-};
+export const listManualTestSuitesTool = hostedTool("list_manual_test_suites");
 
 export async function handleListManualTestSuites(
   args?: ListManualTestSuitesArgs
