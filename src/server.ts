@@ -162,6 +162,20 @@ import {
   handleGetProjectDetails,
   getPullRequestsTool,
   handleGetPullRequests,
+  copyManualTestCaseTool,
+  handleCopyManualTestCase,
+  reorderManualTestCasesTool,
+  handleReorderManualTestCases,
+  bulkUpdateManualTestCasesTool,
+  handleBulkUpdateManualTestCases,
+  restoreManualTestCaseVersionTool,
+  handleRestoreManualTestCaseVersion,
+  updateManualTestCaseCommentTool,
+  handleUpdateManualTestCaseComment,
+  editManualTestCaseDataTool,
+  handleEditManualTestCaseData,
+  updateManualTestSuiteTool,
+  handleUpdateManualTestSuite,
 } from "./tools/index.js";
 
 // Get the directory of the current module
@@ -290,13 +304,20 @@ export function createServer(): Server {
     getManualTestCaseTool,
     createManualTestCaseTool,
     updateManualTestCaseTool,
+    editManualTestCaseDataTool,
     listManualTestSuitesTool,
     createManualTestSuiteTool,
+    updateManualTestSuiteTool,
     listAutomatedTestsTool,
     getTestCaseLinksTool,
     linkAutomatedTestTool,
     unlinkAutomatedTestTool,
     bulkLinkAutomatedTestsTool,
+    copyManualTestCaseTool,
+    reorderManualTestCasesTool,
+    bulkUpdateManualTestCasesTool,
+    restoreManualTestCaseVersionTool,
+    updateManualTestCaseCommentTool,
     listReleasesTool,
     getReleaseTool,
     createReleaseTool,
@@ -550,6 +571,44 @@ export function createServer(): Server {
       return await handleCreateManualTestCase(
         args as Parameters<typeof handleCreateManualTestCase>[0]
       );
+    }
+
+    if (name === "copy_manual_test_case") {
+      return await handleCopyManualTestCase(args as Record<string, unknown>);
+    }
+
+    if (name === "reorder_manual_test_cases") {
+      return await handleReorderManualTestCases(
+        args as Record<string, unknown>
+      );
+    }
+
+    if (name === "bulk_update_manual_test_cases") {
+      return await handleBulkUpdateManualTestCases(
+        args as Record<string, unknown>
+      );
+    }
+
+    if (name === "restore_manual_test_case_version") {
+      return await handleRestoreManualTestCaseVersion(
+        args as Record<string, unknown>
+      );
+    }
+
+    if (name === "update_manual_test_case_comment") {
+      return await handleUpdateManualTestCaseComment(
+        args as Record<string, unknown>
+      );
+    }
+
+    if (name === "edit_manual_test_case_data") {
+      return await handleEditManualTestCaseData(
+        args as Record<string, unknown>
+      );
+    }
+
+    if (name === "update_manual_test_suite") {
+      return await handleUpdateManualTestSuite(args as Record<string, unknown>);
     }
 
     if (name === "update_manual_test_case") {

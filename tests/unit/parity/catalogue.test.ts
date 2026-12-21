@@ -46,13 +46,6 @@ function withoutLocalArgs(tool: Tool): Tool {
 // Hosted tools the package adds later in this re-sync (TDV2-1436); each phase
 // removes its names, and the list goes when it is empty.
 const NOT_YET = [
-  "copy_manual_test_case",
-  "reorder_manual_test_cases",
-  "bulk_update_manual_test_cases",
-  "restore_manual_test_case_version",
-  "update_manual_test_case_comment",
-  "edit_manual_test_case_data",
-  "update_manual_test_suite",
   "list_readiness_releases",
   "get_readiness_release",
   "search_readiness_tests",

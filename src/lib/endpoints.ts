@@ -890,4 +890,24 @@ export const endpoints = {
     query: Record<string, unknown>
   ): string =>
     `${getBaseUrl()}/api/mcp/projects/${encodeURIComponent(projectId)}/pull-requests/${encodeURIComponent(prId)}${buildQueryString(query as Record<string, string | number | boolean | undefined>)}`,
+
+  /**
+   * Manual test case actions: copy, reorder, bulk update, restore a version,
+   * edit a comment, edit test data; and update a suite.
+   */
+  manualTestCaseAction: (
+    projectId: string,
+    caseId: string,
+    action: string
+  ): string =>
+    `${getBaseUrl()}/api/mcp/manual-tests/${encodeURIComponent(projectId)}/test-cases/${encodeURIComponent(caseId)}/${action}`,
+
+  manualTestCases: (
+    projectId: string,
+    action: "reorder" | "bulk-update"
+  ): string =>
+    `${getBaseUrl()}/api/mcp/manual-tests/${encodeURIComponent(projectId)}/test-cases/${action}`,
+
+  manualTestSuite: (projectId: string, suiteId: string): string =>
+    `${getBaseUrl()}/api/mcp/manual-tests/${encodeURIComponent(projectId)}/test-suites/${encodeURIComponent(suiteId)}`,
 };
