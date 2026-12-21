@@ -910,4 +910,21 @@ export const endpoints = {
 
   manualTestSuite: (projectId: string, suiteId: string): string =>
     `${getBaseUrl()}/api/mcp/manual-tests/${encodeURIComponent(projectId)}/test-suites/${encodeURIComponent(suiteId)}`,
+
+  /**
+   * Release Readiness: GET reads take the tool's filters as the query, PUT writes its values as the body.
+   * GET /api/mcp/readiness/:projectId/<path>
+   */
+  readiness: (
+    projectId: string,
+    path: string,
+    query: Record<string, unknown> = {}
+  ): string =>
+    `${getBaseUrl()}/api/mcp/readiness/${encodeURIComponent(projectId)}/${path}${buildQueryString(query as Record<string, string | number | boolean | undefined>)}`,
+
+  /**
+   * Defect types: GET /api/mcp/defect-types/:projectId[/<path>]
+   */
+  defectTypes: (projectId: string, path = ""): string =>
+    `${getBaseUrl()}/api/mcp/defect-types/${encodeURIComponent(projectId)}${path ? `/${path}` : ""}`,
 };

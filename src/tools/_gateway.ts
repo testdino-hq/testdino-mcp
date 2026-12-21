@@ -1,11 +1,11 @@
-import { apiRequestJson } from "../../lib/request.js";
-import { getApiKey } from "../../lib/env.js";
+import { apiRequestJson } from "../lib/request.js";
+import { getApiKey } from "../lib/env.js";
 
-// The gateway route validates the body with the hosted tool's schema, so it is sent as given.
-export async function callManualTests(
+// The gateway route validates its input with the hosted tool's schema, so values are sent as given.
+export async function callGateway(
   args: Record<string, unknown> | undefined,
   url: string,
-  method: "POST" | "PATCH",
+  method: "GET" | "POST" | "PATCH" | "PUT",
   body: Record<string, unknown> = {}
 ) {
   const token = getApiKey(args);
@@ -18,11 +18,11 @@ export async function callManualTests(
     const response = await apiRequestJson<unknown>(url, {
       method,
       headers: { Authorization: `Bearer ${token}` },
-      body,
+      ...(method === "GET" ? {} : { body }),
     });
     return { content: [{ type: "text", text: JSON.stringify(response) }] };
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
-    throw new Error(`Failed to call manual tests: ${msg}`, { cause: error });
+    throw new Error(`Failed to call TestDino: ${msg}`, { cause: error });
   }
 }

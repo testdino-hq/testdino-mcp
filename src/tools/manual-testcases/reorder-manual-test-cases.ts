@@ -1,6 +1,6 @@
 import { endpoints } from "../../lib/endpoints.js";
 import { hostedTool } from "../../hosted/index.js";
-import { callManualTests } from "./_shared.js";
+import { callGateway } from "../_gateway.js";
 
 export const reorderManualTestCasesTool = hostedTool(
   "reorder_manual_test_cases"
@@ -11,7 +11,7 @@ const id = (value: unknown) => String(value);
 export async function handleReorderManualTestCases(
   args?: Record<string, unknown>
 ) {
-  return callManualTests(
+  return callGateway(
     args,
     endpoints.manualTestCases(id(args?.projectId), "reorder"),
     "POST",

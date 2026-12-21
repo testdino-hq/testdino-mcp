@@ -1,6 +1,6 @@
 import { endpoints } from "../../lib/endpoints.js";
 import { hostedTool } from "../../hosted/index.js";
-import { callManualTests } from "./_shared.js";
+import { callGateway } from "../_gateway.js";
 
 export const bulkUpdateManualTestCasesTool = hostedTool(
   "bulk_update_manual_test_cases"
@@ -12,7 +12,7 @@ export async function handleBulkUpdateManualTestCases(
   args?: Record<string, unknown>
 ) {
   const { projectId, token: _token, ...body } = args ?? {};
-  return callManualTests(
+  return callGateway(
     args,
     endpoints.manualTestCases(id(projectId), "bulk-update"),
     "POST",

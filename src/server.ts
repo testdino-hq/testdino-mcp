@@ -176,6 +176,20 @@ import {
   handleEditManualTestCaseData,
   updateManualTestSuiteTool,
   handleUpdateManualTestSuite,
+  listReadinessReleasesTool,
+  handleListReadinessReleases,
+  getReadinessReleaseTool,
+  handleGetReadinessRelease,
+  searchReadinessTestsTool,
+  handleSearchReadinessTests,
+  setReadinessCriticalTool,
+  handleSetReadinessCritical,
+  excludeReadinessReleaseRunTool,
+  handleExcludeReadinessReleaseRun,
+  listDefectTypesTool,
+  handleListDefectTypes,
+  setDefectTypeTool,
+  handleSetDefectType,
 } from "./tools/index.js";
 
 // Get the directory of the current module
@@ -355,6 +369,13 @@ export function createServer(): Server {
     getOrgDetailsTool,
     getProjectDetailsTool,
     getPullRequestsTool,
+    listReadinessReleasesTool,
+    getReadinessReleaseTool,
+    searchReadinessTestsTool,
+    setReadinessCriticalTool,
+    excludeReadinessReleaseRunTool,
+    listDefectTypesTool,
+    setDefectTypeTool,
   ];
 
   /**
@@ -609,6 +630,36 @@ export function createServer(): Server {
 
     if (name === "update_manual_test_suite") {
       return await handleUpdateManualTestSuite(args as Record<string, unknown>);
+    }
+
+    if (name === "list_readiness_releases") {
+      return await handleListReadinessReleases(args as Record<string, unknown>);
+    }
+
+    if (name === "get_readiness_release") {
+      return await handleGetReadinessRelease(args as Record<string, unknown>);
+    }
+
+    if (name === "search_readiness_tests") {
+      return await handleSearchReadinessTests(args as Record<string, unknown>);
+    }
+
+    if (name === "set_readiness_critical") {
+      return await handleSetReadinessCritical(args as Record<string, unknown>);
+    }
+
+    if (name === "exclude_readiness_release_run") {
+      return await handleExcludeReadinessReleaseRun(
+        args as Record<string, unknown>
+      );
+    }
+
+    if (name === "list_defect_types") {
+      return await handleListDefectTypes(args as Record<string, unknown>);
+    }
+
+    if (name === "set_defect_type") {
+      return await handleSetDefectType(args as Record<string, unknown>);
     }
 
     if (name === "update_manual_test_case") {

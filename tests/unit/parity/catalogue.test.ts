@@ -45,16 +45,7 @@ function withoutLocalArgs(tool: Tool): Tool {
 
 // Hosted tools the package adds later in this re-sync (TDV2-1436); each phase
 // removes its names, and the list goes when it is empty.
-const NOT_YET = [
-  "list_readiness_releases",
-  "get_readiness_release",
-  "search_readiness_tests",
-  "set_readiness_critical",
-  "exclude_readiness_release_run",
-  "list_defect_types",
-  "set_defect_type",
-  "run_selected_tests",
-];
+const NOT_YET = ["run_selected_tests"];
 const isNotYet = (name: string) => NOT_YET.includes(name);
 const isNotYetCard = (uri: string) =>
   NOT_YET.some((name) => uri === `ui://testdino/tool/${name}/v1`);

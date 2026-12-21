@@ -268,3 +268,35 @@ export {
   getPullRequestsTool,
   handleGetPullRequests,
 } from "./account/get-pull-requests.js";
+
+// Release Readiness
+export {
+  listReadinessReleasesTool,
+  handleListReadinessReleases,
+} from "./readiness/list-readiness-releases.js";
+export {
+  getReadinessReleaseTool,
+  handleGetReadinessRelease,
+} from "./readiness/get-readiness-release.js";
+export {
+  searchReadinessTestsTool,
+  handleSearchReadinessTests,
+} from "./readiness/search-readiness-tests.js";
+export {
+  setReadinessCriticalTool,
+  handleSetReadinessCritical,
+} from "./readiness/set-readiness-critical.js";
+export {
+  excludeReadinessReleaseRunTool,
+  handleExcludeReadinessReleaseRun,
+} from "./readiness/exclude-readiness-release-run.js";
+
+// Defect types
+export {
+  listDefectTypesTool,
+  handleListDefectTypes,
+} from "./defect-types/list-defect-types.js";
+export {
+  setDefectTypeTool,
+  handleSetDefectType,
+} from "./defect-types/set-defect-type.js";
