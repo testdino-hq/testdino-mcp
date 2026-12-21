@@ -28,6 +28,8 @@ Severity levels: `CRITICAL` | `HIGH` | `IMPORTANT` | `MEDIUM` | `LOW`
 | ISS-016 | HIGH      | FIXED  | A dropped connection failed the tool call outright, and a 429 never said how long to wait                                   |
 | ISS-017 | MEDIUM    | FIXED  | debug_testcase / verify_fix could not name a test by id, so a title shared across Playwright projects 409'd with no way out |
 | ISS-018 | MEDIUM    | FIXED  | Manual-testing tools offered attachments the TestDino server refuses or drops                                               |
+| ISS-019 | HIGH      | FIXED  | create_manual_test_case skipped the duplicate check: npm never sent comparedCaseIds, so the gateway added allowDuplicate    |
+| ISS-020 | HIGH      | FIXED  | list_manual_test_cases refused a project's own statuses (e.g. "Needs Review") before any request                            |
 
 ---
 
@@ -363,3 +365,29 @@ if (!args?.projectId) {
 
 **Files:** the 11 tool files, `docs/skill.md`, `docs/TOOLS.md`, `README.md`, `tests/fixtures/hosted-catalogue.json`, `tests/fixtures/hosted-validation.json`
 **Tests:** `tests/unit/parity/` — the catalogue matches the refreshed hosted definitions; `dispatch.test.ts` checks a stray attachment is forwarded and the server's refusal surfaces as an error.
+
+## ISS-019: create_manual_test_case Skipped the Duplicate Check (HIGH)
+
+**Status:** FIXED (2026-12-21)
+
+**Symptoms:** the hosted MCP holds a likely duplicate test case with `409 POSSIBLE_DUPLICATE` / `409 SIMILAR_CASES_FOUND` and the agent asks the user. Through the package the warning never came: every case was saved, duplicates included. `variables`, `datasets` and `issues` were not accepted either.
+
+**Root cause:** the tool definition predated the duplicate check (microservices `f95116ed3`, TDV2-1410) and the handler builds the body field by field, so the package never sent `comparedCaseIds`. The gateway's stdio create route treats a body without `comparedCaseIds` as an old client and adds `allowDuplicate: true`, so TCM skipped the check.
+
+**Fix:** the definition comes from the generated hosted catalogue (`hostedTool`); the handler always sends `comparedCaseIds` (`[]` by default), as the hosted handler does, and forwards `allowDuplicate`, `variables`, `datasets` and `issues` (TDV2-1436).
+
+**Files:** `src/tools/manual-testcases/create-manual-test-case.ts`, `tests/fixtures/hosted-catalogue.json`, `docs/TOOLS.md`
+**Tests:** `create-manual-test-case.test.ts` checks `comparedCaseIds: []` is always sent and the agent's answer (`allowDuplicate`, `comparedCaseIds`) reaches the request; `args-forwarding.test.ts` covers every new argument.
+
+## ISS-020: list_manual_test_cases Refused Custom Statuses (HIGH)
+
+**Status:** FIXED (2026-12-21)
+
+**Symptoms:** a status filter such as `"Needs Review"` or `"Active"` was refused with `Input validation error` before any request; only `active`, `draft` and `deprecated` passed.
+
+**Root cause:** the package's `status` was an enum of the three default values; the hosted MCP takes any string since projects define their own statuses (microservices MCP ISS-094, TDV2-1403).
+
+**Fix:** the definition comes from the generated hosted catalogue, where `status` is a string (TDV2-1436). The hosted filter ignores case.
+
+**Files:** `src/tools/manual-testcases/list-manual-test-cases.ts`, `tests/fixtures/hosted-catalogue.json`, `docs/TOOLS.md`
+**Tests:** `validation.test.ts` sends `status: "Needs Review"` through the server and checks it reaches the request unchanged.

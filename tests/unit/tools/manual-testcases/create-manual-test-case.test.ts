@@ -111,4 +111,38 @@ describe("handleCreateManualTestCase", () => {
     expect(body.priority).toBe("high");
     expect(body.status).toBe("Active");
   });
+
+  it("always sends comparedCaseIds, so TCM runs its duplicate check", async () => {
+    mockFetchSuccess({ id: "tc-1" });
+    await handleCreateManualTestCase(
+      createArgs({ title: "Login", suiteName: "Auth" })
+    );
+    const body = JSON.parse(getLastFetchOptions()?.body as string);
+    expect(body.comparedCaseIds).toEqual([]);
+    expect(body).not.toHaveProperty("allowDuplicate");
+  });
+
+  it("sends the agent's answer to a duplicate warning", async () => {
+    mockFetchSuccess({ id: "tc-2" });
+    await handleCreateManualTestCase(
+      createArgs({
+        title: "Login",
+        suiteName: "Auth",
+        allowDuplicate: true,
+        comparedCaseIds: ["TC-1", "TC-2"],
+      })
+    );
+    const body = JSON.parse(getLastFetchOptions()?.body as string);
+    expect(body.allowDuplicate).toBe(true);
+    expect(body.comparedCaseIds).toEqual(["TC-1", "TC-2"]);
+  });
+
+  it("sends allowDuplicate false as given", async () => {
+    mockFetchSuccess({ id: "tc-3" });
+    await handleCreateManualTestCase(
+      createArgs({ title: "Login", suiteName: "Auth", allowDuplicate: false })
+    );
+    const body = JSON.parse(getLastFetchOptions()?.body as string);
+    expect(body.allowDuplicate).toBe(false);
+  });
 });

@@ -87,4 +87,24 @@ describe("hosted transforms", () => {
     );
     expect(sent.tags).toEqual(["smoke"]);
   });
+
+  it("sends a custom test case status unchanged, as hosted does", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      statusText: "OK",
+      headers: new Headers(),
+      json: async () => ({}),
+      text: async () => "{}",
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    process.env.TESTDINO_PAT = "td_pat_test";
+    const result = await client.callTool({
+      name: "list_manual_test_cases",
+      arguments: { projectId: "project_x", status: "Needs Review" },
+    });
+    expect(result.isError).toBe(false);
+    const url = new URL((fetchMock.mock.calls[0] as unknown as [string])[0]);
+    expect(url.searchParams.get("status")).toBe("Needs Review");
+  });
 });

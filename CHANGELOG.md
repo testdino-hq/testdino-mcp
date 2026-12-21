@@ -2,6 +2,21 @@
 
 All notable changes to `@testdino/mcp` are documented here.
 
+## 2.2.5
+
+### Fixed
+
+- **`create_manual_test_case` warns before saving a likely duplicate**, as the
+  hosted TestDino MCP does. If the project already has a case for the same
+  flow, nothing is saved: the agent shows you the matching cases and asks.
+  Answering "create it anyway" (`allowDuplicate`) or "I compared them, they
+  are different" (`comparedCaseIds`) saves it.
+- **`create_manual_test_case` saves test data and issue links**: `variables`,
+  `datasets` and `issues` are now sent, the same as on the hosted MCP.
+- **`list_manual_test_cases` accepts your project's own statuses**, such as
+  "Needs Review", instead of refusing anything but active, draft and
+  deprecated.
+
 ## 2.2.4
 
 ### Added

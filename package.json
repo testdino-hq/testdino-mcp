@@ -1,6 +1,6 @@
 {
   "name": "@testdino/mcp",
-  "version": "2.2.4",
+  "version": "2.2.5",
   "mcpName": "io.github.testdino-hq/testdino-mcp",
   "type": "module",
   "main": "dist/index.js",
@@ -23,10 +23,11 @@
     "test": "vitest --run",
     "test:watch": "vitest",
     "test:coverage": "vitest --run --coverage",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.scripts.json",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"**/*.{ts,js,json,md}\"",
+    "sync:hosted": "tsx scripts/sync-hosted.ts",
     "format:check": "prettier --check \"**/*.{ts,js,json,md}\""
   },
   "keywords": [

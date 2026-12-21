@@ -58,6 +58,8 @@ export default tseslint.config(
       "coverage/**",
       "*.tgz",
       "tests/**",
+      "scripts/**",
+      "src/hosted/catalogue.ts",
       "vitest.config.ts",
     ],
   }

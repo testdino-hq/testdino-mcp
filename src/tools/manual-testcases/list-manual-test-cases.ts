@@ -5,13 +5,14 @@
 import { endpoints } from "../../lib/endpoints.js";
 import { apiRequestJson } from "../../lib/request.js";
 import { getApiKey } from "../../lib/env.js";
+import { hostedTool } from "../../hosted/index.js";
 
 interface ListManualTestCasesArgs {
   projectId: string;
   time?: "last 1 hour" | "Last 5 hours" | "Yesterday" | "last 7 days";
   search?: string;
   suiteId?: string;
-  status?: "active" | "draft" | "deprecated";
+  status?: string;
   priority?: "high" | "medium" | "low" | "Not set";
   severity?:
     | "Blocker"
@@ -60,93 +61,7 @@ interface ListManualTestCasesParams {
   limit?: number;
 }
 
-export const listManualTestCasesTool = {
-  name: "list_manual_test_cases",
-  title: "List Manual Test Cases",
-  description:
-    'Search and browse manual test cases with filters. Use suiteId to scope to a folder, search to match by title or caseId (e.g. "TC-123"), status for active/draft/deprecated, and tags for comma-separated tag filtering. Default limit is 10 — increase it if you need more results.',
-  inputSchema: {
-    type: "object",
-    properties: {
-      projectId: {
-        type: "string",
-        description: "Project ID",
-      },
-      time: {
-        type: "string",
-        description: 'e.g. "last 1 hour", "Yesterday", "last 7 days"',
-      },
-      search: {
-        type: "string",
-        description: "Match title or caseId",
-      },
-      suiteId: {
-        type: "string",
-      },
-      status: {
-        type: "string",
-        enum: ["active", "draft", "deprecated"],
-      },
-      priority: {
-        type: "string",
-        description:
-          "Priority. Values come from Project Settings → Test Case Properties. Defaults: Critical, High, Medium, Low, Not Set.",
-      },
-      severity: {
-        type: "string",
-        description:
-          "Severity. Values come from Project Settings → Test Case Properties. Defaults: Blocker, Critical, Major, Normal, Minor, Trivial, Not Set.",
-      },
-      type: {
-        type: "string",
-        description:
-          "Type. Values come from Project Settings → Test Case Properties. Defaults: Smoke, Regression, Functional, Integration, E2E, API, Unit, Performance, Security, Accessibility, Usability, Compatibility, Acceptance, Exploratory, Other.",
-      },
-      layer: {
-        type: "string",
-        description:
-          "Layer. Values come from Project Settings → Test Case Properties. Defaults: E2E, API, Unit, Not Set.",
-      },
-      behavior: {
-        type: "string",
-        description:
-          "Behavior. Values come from Project Settings → Test Case Properties. Defaults: Positive, Negative, Destructive, Not Set.",
-      },
-      automationStatus: {
-        type: "string",
-        description:
-          "Automation status. Values come from Project Settings → Test Case Properties. Defaults: Manual, Automated.",
-      },
-      tags: {
-        type: "string",
-        description: "Single tag or comma-separated tags",
-      },
-      limit: {
-        type: "integer",
-        minimum: 1,
-        maximum: 1000,
-        description: "Default 10",
-      },
-    },
-    required: ["projectId"],
-    additionalProperties: false,
-    $schema: "http://json-schema.org/draft-07/schema#",
-  },
-  annotations: {
-    readOnlyHint: true,
-    destructiveHint: false,
-    openWorldHint: false,
-  },
-  execution: {
-    taskSupport: "forbidden",
-  },
-  _meta: {
-    ui: {
-      resourceUri: "ui://testdino/tool/list_manual_test_cases/v1",
-    },
-    "ui/resourceUri": "ui://testdino/tool/list_manual_test_cases/v1",
-  },
-};
+export const listManualTestCasesTool = hostedTool("list_manual_test_cases");
 
 export async function handleListManualTestCases(
   args?: ListManualTestCasesArgs
