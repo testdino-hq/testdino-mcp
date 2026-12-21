@@ -27,6 +27,7 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"**/*.{ts,js,json,md}\"",
+    "sync:hosted": "tsx scripts/sync-hosted.ts",
     "format:check": "prettier --check \"**/*.{ts,js,json,md}\""
   },
   "keywords": [

@@ -16,7 +16,10 @@ const hosted = JSON.parse(
   tools: Tool[];
   resources: unknown[];
   prompts: unknown[];
-  promptSamples: Record<string, { messages: unknown[] }>;
+  promptSamples: Record<
+    string,
+    { prompt: string; arguments: Record<string, string>; result: unknown }
+  >;
   guideSha256: string;
 };
 
@@ -97,61 +100,14 @@ describe("same catalogue as the hosted MCP", () => {
     expect(prompts).toEqual(hosted.prompts);
   });
 
-  it.each([
-    [
-      "fix_run_a",
-      "fix_run",
-      { projectId: "project_x", testrun_id: "test_run_y" },
-    ],
-    ["fix_run_b", "fix_run", { projectId: "project_x" }],
-    [
-      "fix_case_a",
-      "fix_case",
-      { projectId: "project_x", testcase_id: "abc-123" },
-    ],
-    [
-      "fix_case_b",
-      "fix_case",
-      {
-        projectId: "project_x",
-        testcase_name: "it's a test",
-        suite_file_path: "e2e/a.spec.ts",
-      },
-    ],
-    [
-      "fix_case_c",
-      "fix_case",
-      { projectId: "project_x", testrun_id: "test_run_y" },
-    ],
-    [
-      "fix_flake_a",
-      "fix_flake",
-      {
-        projectId: "project_x",
-        testcase_id: "abc-123",
-        testrun_id: "test_run_y",
-      },
-    ],
-    ["fix_flake_b", "fix_flake", { projectId: "project_x" }],
-    ["optimize_swarm_a", "optimize_swarm", { projectId: "project_x" }],
-    [
-      "optimize_swarm_b",
-      "optimize_swarm",
-      { projectId: "project_x", testrun_id: "test_run_y" },
-    ],
-    [
-      "optimize_swarm_c",
-      "optimize_swarm",
-      {
-        projectId: "it's",
-        testrun_id: "test_run_y",
-        compare_to_run_id: "test_run_z",
-      },
-    ],
-  ])("builds %s exactly as the hosted MCP", async (sample, name, args) => {
-    const result = await client.getPrompt({ name, arguments: args });
-    expect(result).toEqual(hosted.promptSamples[sample]);
-  });
+  it.each(Object.entries(hosted.promptSamples))(
+    "builds %s exactly as the hosted MCP",
+    async (_sample, { prompt, arguments: args, result }) => {
+      expect(await client.getPrompt({ name: prompt, arguments: args })).toEqual(
+        result
+      );
+    }
+  );
 
   it("serves the hosted skills guide, as resource and as prompt", async () => {
     const sha = (text: string) =>
