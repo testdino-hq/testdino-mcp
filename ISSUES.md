@@ -396,6 +396,8 @@ if (!args?.projectId) {
 
 **Status:** FIXED (2026-12-21)
 
+**Open before publishing 2.3.0:** the TDV2-1318 Sentry changes to `get_run_details`, `list_testcase`, `get_testcase_details` and `debug_testcase` are on microservices `staging` but not `master`, so the catalogue has their old definitions. Once they reach `master`, run `npm run sync:hosted` again, commit the refresh, then publish; remove this note in that commit.
+
 **Symptoms:** tools added to the hosted MCP (Release Readiness, defect types, `run_selected_tests`, seven manual test case tools) were missing from the package; changed descriptions and parameters (`tokenAccess`, `data_completeness`, `updates.suiteId` / `removeIssues`, `excludeTestIds`, commit SHA search) and the connect-time instructions were stale, so the same agent behaved differently through the package.
 
 **Root cause:** definitions were copied by hand into each tool file, with no step that refreshed them when the hosted MCP changed.
