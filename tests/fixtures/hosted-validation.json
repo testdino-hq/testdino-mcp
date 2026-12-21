@@ -1,5 +1,5 @@
 {
-  "source": "zod refusals of the hosted MCP, captured by scripts/sync-hosted.ts from microservices master @ ef3791f6e (2026-12-21).",
+  "source": "zod refusals of the hosted MCP, captured by scripts/sync-hosted.ts from microservices master @ 8c0cfba0b (2026-12-21).",
   "cases": [
     {
       "label": "required string",
@@ -555,6 +555,58 @@
         "find": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
       },
       "text": "MCP error -32602: Input validation error: Invalid arguments for tool get_trace_analysis: [\n  {\n    \"code\": \"too_big\",\n    \"maximum\": 200,\n    \"type\": \"string\",\n    \"inclusive\": true,\n    \"exact\": false,\n    \"message\": \"String must contain at most 200 character(s)\",\n    \"path\": [\n      \"find\"\n    ]\n  }\n]"
+    },
+    {
+      "label": "blank branch",
+      "tool": "run_selected_tests",
+      "arguments": {
+        "projectId": "project_x",
+        "branch": "   ",
+        "files": [
+          "tests/a.spec.ts"
+        ]
+      },
+      "text": "MCP error -32602: Input validation error: Invalid arguments for tool run_selected_tests: [\n  {\n    \"code\": \"too_small\",\n    \"minimum\": 1,\n    \"type\": \"string\",\n    \"inclusive\": true,\n    \"exact\": false,\n    \"message\": \"String must contain at least 1 character(s)\",\n    \"path\": [\n      \"branch\"\n    ]\n  }\n]"
+    },
+    {
+      "label": "dotdot spec path",
+      "tool": "run_selected_tests",
+      "arguments": {
+        "projectId": "project_x",
+        "branch": "main",
+        "files": [
+          "tests/../secret.spec.ts"
+        ]
+      },
+      "text": "MCP error -32602: Input validation error: Invalid arguments for tool run_selected_tests: [\n  {\n    \"code\": \"custom\",\n    \"message\": \"a spec path relative to the Playwright rootDir, with no \\\"..\\\" segment\",\n    \"path\": [\n      \"files\",\n      0\n    ]\n  }\n]"
+    },
+    {
+      "label": "absolute spec path",
+      "tool": "run_selected_tests",
+      "arguments": {
+        "projectId": "project_x",
+        "branch": "main",
+        "files": [
+          "/etc/a.spec.ts"
+        ]
+      },
+      "text": "MCP error -32602: Input validation error: Invalid arguments for tool run_selected_tests: [\n  {\n    \"code\": \"custom\",\n    \"message\": \"a spec path relative to the Playwright rootDir, with no \\\"..\\\" segment\",\n    \"path\": [\n      \"files\",\n      0\n    ]\n  }\n]"
+    },
+    {
+      "label": "empty and dotdot spec paths, bad test id",
+      "tool": "run_selected_tests",
+      "arguments": {
+        "projectId": "project_x",
+        "branch": "main",
+        "test_ids": [
+          "bad id"
+        ],
+        "files": [
+          "",
+          "../x"
+        ]
+      },
+      "text": "MCP error -32602: Input validation error: Invalid arguments for tool run_selected_tests: [\n  {\n    \"validation\": \"regex\",\n    \"code\": \"invalid_string\",\n    \"message\": \"Invalid\",\n    \"path\": [\n      \"test_ids\",\n      0\n    ]\n  },\n  {\n    \"code\": \"too_small\",\n    \"minimum\": 1,\n    \"type\": \"string\",\n    \"inclusive\": true,\n    \"exact\": false,\n    \"message\": \"String must contain at least 1 character(s)\",\n    \"path\": [\n      \"files\",\n      0\n    ]\n  },\n  {\n    \"code\": \"custom\",\n    \"message\": \"a spec path relative to the Playwright rootDir, with no \\\"..\\\" segment\",\n    \"path\": [\n      \"files\",\n      1\n    ]\n  }\n]"
     }
   ]
 }

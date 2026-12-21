@@ -93,6 +93,9 @@ export const endpoints = {
    * Start a re-run in CI
    * POST /api/mcp/:projectId/rerun-test
    */
+  runSelectedTests: (projectId: string): string =>
+    `${getBaseUrl()}/api/mcp/${encodeURIComponent(projectId)}/run-selected-tests`,
+
   rerunTest: (projectId: string): string => {
     const baseUrl = getBaseUrl();
     return `${baseUrl}/api/mcp/${projectId}/rerun-test`;

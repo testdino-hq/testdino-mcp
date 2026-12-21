@@ -1,5 +1,5 @@
 {
- "_source": "tools/list, resources/list, prompts/list, prompts/get samples, the connect-time instructions and the skills guide of the hosted MCP: testdino-hq/microservices master @ ef3791f6e (2026-12-21), dumped in-process with the card HTML built by scripts/sync-hosted.ts. Refresh with npm run sync:hosted, never by hand.",
+ "_source": "tools/list, resources/list, prompts/list, prompts/get samples, the connect-time instructions and the skills guide of the hosted MCP: testdino-hq/microservices master @ 8c0cfba0b (2026-12-21), dumped in-process with the card HTML built by scripts/sync-hosted.ts. Refresh with npm run sync:hosted, never by hand.",
  "tools": [
   {
    "name": "health",

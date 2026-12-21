@@ -71,6 +71,10 @@ export function strictObjectIssues(
 const TRIMMED_ITEMS: Record<string, string[]> = {
   rerun_test: ["tags"],
 };
+// The same for a single string: hosted refuses "   " as empty and forwards " main " as "main".
+const TRIMMED_SCALARS: Record<string, string[]> = {
+  run_selected_tests: ["branch"],
+};
 
 export function applyHostedTransforms(
   toolName: string,
@@ -84,6 +88,50 @@ export function applyHostedTransforms(
       );
     }
   }
+  for (const field of TRIMMED_SCALARS[toolName] ?? []) {
+    const value = args[field];
+    if (typeof value === "string") {
+      args[field] = value.trim();
+    }
+  }
+}
+
+// zod .refine() rules on array items; JSON Schema cannot carry them
+// (runSelectedTests.tool.ts SPEC_FILE).
+const REFINED_ITEMS: Record<
+  string,
+  Record<string, { valid: (item: string) => boolean; message: string }>
+> = {
+  run_selected_tests: {
+    files: {
+      valid: (f) => !f.startsWith("/") && !f.split("/").includes(".."),
+      message:
+        'a spec path relative to the Playwright rootDir, with no ".." segment',
+    },
+  },
+};
+
+export function refineIssues(
+  toolName: string,
+  args: Record<string, unknown>
+): ErrorObject[] {
+  const issues: ErrorObject[] = [];
+  for (const [field, rule] of Object.entries(REFINED_ITEMS[toolName] ?? {})) {
+    const value = args[field];
+    if (!Array.isArray(value)) continue;
+    value.forEach((item, i) => {
+      if (typeof item === "string" && !rule.valid(item)) {
+        issues.push({
+          keyword: "custom",
+          instancePath: `/${field}/${i}`,
+          schemaPath: "",
+          params: {},
+          message: rule.message,
+        });
+      }
+    });
+  }
+  return issues;
 }
 
 // zod's custom regex messages; JSON Schema cannot carry them.
@@ -92,6 +140,11 @@ const PATTERN_MESSAGE: Record<string, string> = {
   "^[A-Za-z0-9_-]{1,128}$": "a Playwright test id",
   "^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,99}$":
     "a run tag (no spaces, commas or quotes)",
+};
+
+// Tools whose zod regex has no custom message, though another tool gives the same pattern one.
+const PLAIN_PATTERNS: Record<string, string[]> = {
+  run_selected_tests: ["^[A-Za-z0-9_-]{1,128}$"],
 };
 
 const BOUNDS: Record<
@@ -211,8 +264,11 @@ function toPath(instancePath: string): Path {
     );
 }
 
-function toIssue(root: Schema, error: ErrorObject): Issue {
+function toIssue(root: Schema, error: ErrorObject, toolName: string): Issue {
   const path = toPath(error.instancePath);
+  if (error.keyword === "custom") {
+    return { code: "custom", message: error.message, path };
+  }
   if (error.keyword === "unrecognized_keys") {
     return {
       code: "unrecognized_keys",
@@ -243,10 +299,12 @@ function toIssue(root: Schema, error: ErrorObject): Issue {
     };
   }
   if (error.keyword === "pattern") {
+    const pattern = String(error.params.pattern);
+    const plain = PLAIN_PATTERNS[toolName]?.includes(pattern);
     return {
       validation: "regex",
       code: "invalid_string",
-      message: PATTERN_MESSAGE[String(error.params.pattern)] ?? "Invalid",
+      message: (!plain && PATTERN_MESSAGE[pattern]) || "Invalid",
       path,
     };
   }
@@ -282,7 +340,11 @@ function byFieldOrder(root: Schema) {
   };
 }
 
-function toIssues(root: Schema, errors: ErrorObject[]): Issue[] {
+function toIssues(
+  root: Schema,
+  errors: ErrorObject[],
+  toolName: string
+): Issue[] {
   const handled = new Set<ErrorObject>();
   const issues: Issue[] = [];
   for (const union of errors.filter((e) => e.keyword === "anyOf")) {
@@ -301,7 +363,7 @@ function toIssues(root: Schema, errors: ErrorObject[]): Issue[] {
     const unionErrors = branches.map((_, i) => {
       const members = errors.filter((e) => inBranch(e, i));
       members.forEach((e) => handled.add(e));
-      return { issues: toIssues(root, members), name: "ZodError" };
+      return { issues: toIssues(root, members, toolName), name: "ZodError" };
     });
     issues.push({
       code: "invalid_union",
@@ -325,7 +387,7 @@ function toIssues(root: Schema, errors: ErrorObject[]): Issue[] {
     ) {
       continue;
     }
-    issues.push(toIssue(root, error));
+    issues.push(toIssue(root, error, toolName));
   }
   return issues.sort(byFieldOrder(root));
 }
@@ -335,7 +397,11 @@ export function validationErrorResult(
   toolName: string,
   errors: ErrorObject[]
 ): ToolResult {
-  const issues = toIssues(validatorSchemas.get(toolName) ?? {}, errors);
+  const issues = toIssues(
+    validatorSchemas.get(toolName) ?? {},
+    errors,
+    toolName
+  );
   return {
     content: [
       {

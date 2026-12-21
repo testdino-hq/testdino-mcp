@@ -43,13 +43,6 @@ function withoutLocalArgs(tool: Tool): Tool {
   return { ...tool, inputSchema: { ...schema, properties } };
 }
 
-// Hosted tools the package adds later in this re-sync (TDV2-1436); each phase
-// removes its names, and the list goes when it is empty.
-const NOT_YET = ["run_selected_tests"];
-const isNotYet = (name: string) => NOT_YET.includes(name);
-const isNotYetCard = (uri: string) =>
-  NOT_YET.some((name) => uri === `ui://testdino/tool/${name}/v1`);
-
 let client: Client;
 
 beforeAll(async () => {
@@ -64,22 +57,20 @@ afterAll(() => client.close());
 describe("same catalogue as the hosted MCP", () => {
   it("lists the hosted tools, definition for definition", async () => {
     const { tools } = await client.listTools();
-    const hostedTools = hosted.tools
-      .filter((t) => !isNotYet(t.name))
-      .map((t) =>
-        t.name === "submit_audit_report"
-          ? {
-              ...t,
-              inputSchema: {
-                ...t.inputSchema,
-                // markdownReportPath can stand in for markdownReport here.
-                required: (t.inputSchema.required as string[]).filter(
-                  (r) => r !== "markdownReport"
-                ),
-              },
-            }
-          : t
-      );
+    const hostedTools = hosted.tools.map((t) =>
+      t.name === "submit_audit_report"
+        ? {
+            ...t,
+            inputSchema: {
+              ...t.inputSchema,
+              // markdownReportPath can stand in for markdownReport here.
+              required: (t.inputSchema.required as string[]).filter(
+                (r) => r !== "markdownReport"
+              ),
+            },
+          }
+        : t
+    );
     expect(tools.map((t) => withoutLocalArgs(t as Tool))).toEqual(hostedTools);
   });
 
@@ -106,11 +97,7 @@ describe("same catalogue as the hosted MCP", () => {
 
   it("lists the hosted resources, the MCP Apps card included", async () => {
     const { resources } = await client.listResources();
-    expect(resources).toEqual(
-      (hosted.resources as { uri: string }[]).filter(
-        (r) => !isNotYetCard(r.uri)
-      )
-    );
+    expect(resources).toEqual(hosted.resources);
   });
 
   it("lists the hosted prompts", async () => {

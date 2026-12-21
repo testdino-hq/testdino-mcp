@@ -88,6 +88,32 @@ describe("hosted transforms", () => {
     expect(sent.tags).toEqual(["smoke"]);
   });
 
+  it("trims the branch of a run of picked tests, as hosted zod does", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      statusText: "OK",
+      headers: new Headers(),
+      json: async () => ({}),
+      text: async () => "{}",
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    process.env.TESTDINO_PAT = "td_pat_test";
+    const result = await client.callTool({
+      name: "run_selected_tests",
+      arguments: {
+        projectId: "project_x",
+        branch: " main ",
+        files: ["a.spec.ts"],
+      },
+    });
+    expect(result.isError).toBe(false);
+    const sent = JSON.parse(
+      (fetchMock.mock.calls[0] as unknown as [string, { body: string }])[1].body
+    );
+    expect(sent.branch).toBe("main");
+  });
+
   it("sends a custom test case status unchanged, as hosted does", async () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,

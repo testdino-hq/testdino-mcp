@@ -300,3 +300,9 @@ export {
   setDefectTypeTool,
   handleSetDefectType,
 } from "./defect-types/set-defect-type.js";
+
+// Run picked tests in CI
+export {
+  runSelectedTestsTool,
+  handleRunSelectedTests,
+} from "./testruns/run-selected-tests.js";

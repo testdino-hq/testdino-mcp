@@ -27,6 +27,7 @@ import {
   applyHostedTransforms,
   compileValidators,
   strictObjectIssues,
+  refineIssues,
   validationErrorResult,
 } from "./lib/validate.js";
 import { FIX_PROMPT_TEXT, PROMPTS } from "./prompts/index.js";
@@ -190,6 +191,8 @@ import {
   handleListDefectTypes,
   setDefectTypeTool,
   handleSetDefectType,
+  runSelectedTestsTool,
+  handleRunSelectedTests,
 } from "./tools/index.js";
 
 // Get the directory of the current module
@@ -355,6 +358,7 @@ export function createServer(): Server {
     getFlakeVerdictTool,
     getRerunSelectionTool,
     rerunTestTool,
+    runSelectedTestsTool,
     verifyFixTool,
     getDebugEvidenceTool,
     listTestControlsTool,
@@ -662,6 +666,10 @@ export function createServer(): Server {
       return await handleSetDefectType(args as Record<string, unknown>);
     }
 
+    if (name === "run_selected_tests") {
+      return await handleRunSelectedTests(args as Record<string, unknown>);
+    }
+
     if (name === "update_manual_test_case") {
       return await handleUpdateManualTestCase(
         args as Parameters<typeof handleUpdateManualTestCase>[0]
@@ -910,7 +918,10 @@ export function createServer(): Server {
     }
     const args = { ...(request.params.arguments ?? {}) };
     applyHostedTransforms(name, args);
-    const strictIssues = strictObjectIssues(name, args);
+    const strictIssues = [
+      ...strictObjectIssues(name, args),
+      ...refineIssues(name, args),
+    ];
     const valid = validate(args);
     if (!valid || strictIssues.length > 0) {
       return validationErrorResult(name, [
