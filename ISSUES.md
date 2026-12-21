@@ -391,3 +391,16 @@ if (!args?.projectId) {
 
 **Files:** `src/tools/manual-testcases/list-manual-test-cases.ts`, `tests/fixtures/hosted-catalogue.json`, `docs/TOOLS.md`
 **Tests:** `validation.test.ts` sends `status: "Needs Review"` through the server and checks it reaches the request unchanged.
+
+## ISS-021: Package Drifted from the Hosted MCP (HIGH)
+
+**Status:** FIXED (2026-12-21)
+
+**Symptoms:** tools added to the hosted MCP (Release Readiness, defect types, `run_selected_tests`, seven manual test case tools) were missing from the package; changed descriptions and parameters (`tokenAccess`, `data_completeness`, `updates.suiteId` / `removeIssues`, `excludeTestIds`, commit SHA search) and the connect-time instructions were stale, so the same agent behaved differently through the package.
+
+**Root cause:** definitions were copied by hand into each tool file, with no step that refreshed them when the hosted MCP changed.
+
+**Fix:** `npm run sync:hosted` generates `src/hosted/catalogue.ts`, both fixtures and `docs/skill.md` from the hosted server; every tool file uses `hostedTool(name)`; the missing tools have handlers; the server sends the hosted instructions; body fields forward empty strings as hosted does (TDV2-1436).
+
+**Files:** `scripts/sync-hosted.ts`, `scripts/dump-hosted.ts`, `src/hosted/`, `src/tools/**`, `src/lib/validate.ts`, `src/server.ts`, `docs/TOOLS.md`, `README.md`
+**Tests:** `tests/unit/parity/catalogue.test.ts` compares the whole catalogue, prompts and instructions with the fixture; `validation.test.ts` replays every hosted refusal; `tests/unit/tools/{readiness,manual-testcases,testruns}` cover the new routes.
