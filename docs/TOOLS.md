@@ -430,6 +430,8 @@ Set `include_ai_insights: true` with a single `testrun_id` to also get the run's
 
 A non-null `data_completeness` names results the server never received (tests or retry attempts), so the counts are not final: say the run data is incomplete.
 
+A run TestDino checked against Sentry carries `sentry`: `state`, `app_failures` (failed tests with an app error), `app_problems` (distinct app errors), `likely_test_problem` (failed tests checked with no app error) and `untraced` (5xx responses without a Sentry trace). No block means the run was never checked or the read failed. To list the tests behind a label, use `list_testcase` with `by_sentry`.
+
 This tool does not list the run's test cases; use `list_testcase` with the run ID for those, and `get_run_error_clusters` to group its failures.
 
 Read-only.
@@ -645,10 +647,11 @@ Returns test cases (one row per test per run) with their status, outcome, durati
 
 Without any of these, the call succeeds with no items and a `warnings` entry saying what to provide. `page` and `limit` page through the cases of the chosen runs; they do not choose runs.
 
-Case filters apply inside the run scope and combine freely: `by_status`, `by_testsuite_id`, `by_shard`, `by_machine`, `search` (title or title path), `by_tag`, `by_test_controls`, `by_total_runtime`, `by_artifacts`, `by_attempt_number`, plus `sort`.
+Case filters apply inside the run scope and combine freely: `by_status`, `by_testsuite_id`, `by_shard`, `by_machine`, `search` (title or title path), `by_tag`, `by_test_controls`, `by_sentry`, `by_total_runtime`, `by_artifacts`, `by_attempt_number`, plus `sort`.
 
 - `by_machine`: for a swarm run, the machine id (or a comma-separated list) from `machines[].machine_id` in `get_run_details`; case-sensitive, and an unknown id matches nothing. Each case carries `machine_id`, so this is how a failure is tied to one machine.
 - `by_test_controls`: `"quarantined"` = tests on the quarantine list (`quarantined: true`), `"critical"` = critical tests that passed only on retry and failed the build (`critical_flaky: true`). Applied before paging.
+- `by_sentry`: keeps only failed tests (and interrupted tests with a standing verdict on a finished run) whose `sentry_label` matches: `"app_error"` = matched a Sentry error, a probable repeat, a related request error or an unreported 5xx; `"likely_test_problem"` = checked, no app error matched (a hint, not proof of a test bug); `"not_checked"` = no requests or tracking, an untraced 5xx, or a lookup or token error. Runs never checked, or still being checked, return no rows. `page` and `limit` page the kept rows, and `total_items` counts only those. Failed rows carry `sentry_label` whether or not this filter is set.
 - `by_total_runtime`: plain numbers are seconds, `ms` marks milliseconds: `">10"`, `">5s"`, `"<1000ms"`. A value in another form is dropped with a warning.
 - `by_attempt_number`: exact retry count. `0` = no retry (`attempt_count` 1), `1` = one retry (`attempt_count` 2).
 - `limit` is snapped to 10, 25, 50 or 100; a different value adds a warning naming the size used.
@@ -672,6 +675,7 @@ Read-only.
 | `sort`              | string           | no       | one of `name_asc`, `name_desc`, `duration_asc`, `duration_desc`                       | Case list sort order                                                                                                                                                                                                                                 |
 | `by_tag`            | string           | no       |                                                                                       | Comma-separated tag names                                                                                                                                                                                                                            |
 | `by_test_controls`  | string           | no       | one of `quarantined`, `critical`                                                      | Cases Test Controls changed, within the run context: "quarantined" = on the quarantine list (`quarantined: true`), "critical" = a critical test that passed only on retry and failed the build (`critical_flaky: true`). Applied before paging.      |
+| `by_sentry`         | string           | no       | one of `app_error`, `likely_test_problem`, `not_checked`                              | Keep only failed tests (plus interrupted tests with a standing verdict on a done run) whose `sentry_label` matches. Never-checked and checking runs return no rows; `page`/`limit` page the kept rows.                                               |
 | `by_total_runtime`  | string           | no       |                                                                                       | Per-test duration filter. Numbers are SECONDS by default; suffix with `ms` for milliseconds. Examples: ">10" (>10s), "<1000ms", ">5s".                                                                                                               |
 | `by_artifacts`      | boolean          | no       |                                                                                       |                                                                                                                                                                                                                                                      |
 | `by_attempt_number` | integer          | no       | min `0`                                                                               | Exact retry count filter. 0 means initial/no-retry cases (attempt_count=1), 1 means one retry (attempt_count=2).                                                                                                                                     |
@@ -852,6 +856,8 @@ Options:
 - `include_history: true`: attaches the test's run history to the item as `history`; `history_limit` (1 to 100) caps its timeline.
 
 The artifact URLs expire within minutes. Download what you need when you get it; if a link has expired, call the tool again for fresh ones. `traceDownloadUrl` is the trace of the first failing attempt, which on a flaky test is not the last attempt.
+
+A failed item (or an interrupted one with a standing verdict) also carries `sentry`: `label` (`app_error`, `likely_test_problem` or `not_checked`, as in `list_testcase`'s `by_sentry`), `verdict`, the matched Sentry `error` (side, type, message, file, line, function, URL path and the Sentry issue), `unreported` (5xx responses Sentry never saw), `untraced` (5xx responses without a Sentry trace) and `same_as` (a twin test). No block means the test was never checked, is still being checked, or the read failed.
 
 Read-only.
 
@@ -1072,7 +1078,9 @@ Use it to survey a pattern across many runs ("is this test flaky?", "how long ha
 
 Identify the test by `testcase_id` (its `pw_test_id`, exact) or by `testcase_name` (its title). A title can match several tests, such as the same test under several Playwright projects or the same title in several files; add `playwright_project` and/or `suite_file_path`. If the call returns `409 AMBIGUOUS_IDENTITY`, its candidates name each Playwright project: call again with `playwright_project` set to the one you mean, or its `pw_test_id` as `testcase_id`.
 
-Set `include_ai_insights: true` to also get TestDino's stored AI analysis for this test under `ai_fixes`: recommendations and quick fixes. They target the most recent failing execution unless you pass `testrun_id` (which is used only for this). AI payloads are generated lazily: if a section reports `in_progress`, poll `get_ai_insights(testrun_id, testcase_id)` instead of calling this again. An `unavailable` section carries the upstream `statusCode`; a 5xx or timeout is worth one retry through `get_ai_insights`, a 4xx is final. When there is no failing or flaky execution to analyze, `ai_fixes` is `{ "status": "skipped", "reason": "..." }`.
+Set `include_ai_insights: true` to also get TestDino's stored AI analysis for this test under `ai_fixes`: recommendations and quick fixes. They target the most recent failing execution unless you pass `testrun_id`. AI payloads are generated lazily: if a section reports `in_progress`, poll `get_ai_insights(testrun_id, testcase_id)` instead of calling this again. An `unavailable` section carries the upstream `statusCode`; a 5xx or timeout is worth one retry through `get_ai_insights`, a 4xx is final. When there is no failing or flaky execution to analyze, `ai_fixes` is `{ "status": "skipped", "reason": "..." }`.
+
+The response also carries `sentry`, the Sentry verdict for the execution it targets: the most recent failing (or flaky) one, or the run named by `testrun_id`. It names that `testrun_id` and has the same fields as on `get_testcase_details`.
 
 Any fix drawn from this data is a recommendation; check it against the live code before applying it.
 
@@ -1088,7 +1096,7 @@ Read-only.
 | `suite_file_path`     | string  | no       |                | Optional spec file path — disambiguates when several tests share the same title in different files. A path with leading folders or only the file name also matches. Example: "tests/checkout.spec.ts". |
 | `playwright_project`  | string  | no       |                | Optional Playwright project name (from playwright.config, e.g. "chromium") — picks one test when the same title runs under several projects. Ignored with testcase_id.                                 |
 | `include_ai_insights` | boolean | no       |                | Attach AI recommendations + quick fixes for this test under `ai_fixes` (targets the most recent failing execution unless testrun_id is set).                                                           |
-| `testrun_id`          | string  | no       |                | Only with include_ai_insights: fetch the AI analysis for this specific run instead of the most recent failure.                                                                                         |
+| `testrun_id`          | string  | no       |                | Targets one run. The `sentry` verdict block comes from this run, and with include_ai_insights the `ai_fixes` analysis does too. Omit it to use the most recent failing (or flaky) execution instead.   |
 
 ### Example Usage
 
