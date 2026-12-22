@@ -2009,6 +2009,7 @@ The preview: the tests and files that would run, any missing on the branch, the 
 - **`Input validation error`** before any request: a missing required argument, or a value of the wrong type or outside its limits.
 - **`CONFIRM_TOKEN_INVALID`**: the token is expired, or an argument changed since the preview.
 - **`RATE_LIMIT_EXCEEDED`**: the token started its hourly limit of runs for the project; `retryAfterSeconds` says when to try again.
+- **`RUNNER_NOT_SUPPORTED`**: no workflow on the branch accepts a test selection, and the project's latest run came from a test runner other than Playwright or e2e (for example Maestro), so TestDino can't start its selected tests yet. Nothing was started. A project with a selection workflow still runs its Playwright picks.
 
 Other failures follow [Responses and errors](#responses-and-errors).
 
