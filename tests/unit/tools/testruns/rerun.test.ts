@@ -33,6 +33,7 @@ import {
 import { createArgs, parseToolResponse } from "../../../helpers/mockTypes.js";
 import { handleGetRerunSelection } from "../../../../src/tools/testruns/get-rerun-selection.js";
 import { handleRerunTest } from "../../../../src/tools/testruns/rerun-test.js";
+import { handleRunSelectedTests } from "../../../../src/tools/testruns/run-selected-tests.js";
 import { ApiError } from "../../../../src/lib/request.js";
 
 const RUN = "test_run_abc123";
@@ -326,6 +327,13 @@ describe("re-run refusals reach the agent in full", () => {
       "the dispatch",
       () => handleRerunTest(createArgs({ runId: RUN, confirm: true }) as never),
     ],
+    [
+      "a run of picked tests",
+      () =>
+        handleRunSelectedTests(
+          createArgs({ branch: "main", files: ["a.spec.ts"] })
+        ),
+    ],
   ])("gives %s longer than the default timeout", async (_name, call) => {
     mockFetchSuccess({ ok: true });
 
@@ -375,5 +383,48 @@ describe("re-run refusals reach the agent in full", () => {
     await expect(
       handleRerunTest(createArgs({ runId: RUN, confirm: true }) as never)
     ).rejects.toThrow("API request failed: 400");
+  });
+
+  it("tells the agent a timeout may still have started the run of picked tests", async () => {
+    mockFetchNetworkError("API request timed out after 30000ms");
+
+    await expect(
+      handleRunSelectedTests(
+        createArgs({ branch: "main", files: ["a.spec.ts"] })
+      )
+    ).rejects.toThrow(
+      /timed out after 30000ms\. The run may already have started/
+    );
+  });
+});
+
+describe("run_selected_tests body", () => {
+  afterEach(() => restoreFetch());
+
+  it("sends the arguments as given, without projectId, and no confirm_token for a preview", async () => {
+    mockFetchSuccess({ preview: true });
+    await handleRunSelectedTests(
+      createArgs({ branch: "main", test_ids: ["pw-1"], on_missing: "fail" })
+    );
+    expect(new URL(getLastFetchUrl()!).pathname).toBe(
+      "/api/mcp/test-project-id/run-selected-tests"
+    );
+    expect(bodyOf()).toEqual({
+      branch: "main",
+      test_ids: ["pw-1"],
+      on_missing: "fail",
+    });
+  });
+
+  it("starts the run only with the preview's confirm_token, sent unchanged", async () => {
+    mockFetchSuccess({ started: true });
+    await handleRunSelectedTests(
+      createArgs({
+        branch: "main",
+        files: ["a.spec.ts"],
+        confirm_token: "tok_1",
+      })
+    );
+    expect(bodyOf().confirm_token).toBe("tok_1");
   });
 });

@@ -10,6 +10,7 @@ import { endpoints } from "../../lib/endpoints.js";
 import { ApiError, apiRequestJson } from "../../lib/request.js";
 import { getApiKey } from "../../lib/env.js";
 import type { ToolResult } from "../../lib/tool-result.js";
+import { hostedTool } from "../../hosted/index.js";
 
 export const AUDIT_REPORT_URI = "ui://testdino/audit-report/v1";
 
@@ -21,47 +22,7 @@ interface ShowAuditReportArgs {
 }
 
 // Copied from the hosted tools/list, card metadata included.
-export const showAuditReportTool = {
-  name: "show_audit_report",
-  title: "Show TestDino Audit Scorecard",
-  description:
-    "Read-only. Shows a saved TestDino Playwright audit as a scorecard: the score and its band (Strong, Fair, Needs work, At risk), where the points were lost, the top issues, and a link to the full report. Use when the user asks to see, show or summarize an audit report. Pass reportId for a specific report; omit it for the latest one, optionally on a branch.",
-  inputSchema: {
-    type: "object",
-    properties: {
-      projectId: {
-        type: "string",
-        description: "Project ID (required)",
-      },
-      reportId: {
-        type: "string",
-        description: "Audit report ID. Omit for the latest report.",
-      },
-      branch: {
-        type: "string",
-        description:
-          "Branch to take the latest report from when reportId is omitted.",
-      },
-    },
-    required: ["projectId"],
-    additionalProperties: false,
-    $schema: "http://json-schema.org/draft-07/schema#",
-  },
-  annotations: {
-    readOnlyHint: true,
-    destructiveHint: false,
-    openWorldHint: false,
-  },
-  execution: {
-    taskSupport: "forbidden",
-  },
-  _meta: {
-    ui: {
-      resourceUri: "ui://testdino/audit-report/v1",
-    },
-    "ui/resourceUri": "ui://testdino/audit-report/v1",
-  },
-};
+export const showAuditReportTool = hostedTool("show_audit_report");
 
 function isToolResult(body: unknown): body is ToolResult {
   return (

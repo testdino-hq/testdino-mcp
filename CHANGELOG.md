@@ -2,6 +2,43 @@
 
 All notable changes to `@testdino/mcp` are documented here.
 
+## 2.3.0
+
+The package is back in step with the hosted TestDino MCP: the same tools,
+descriptions, parameters, refusals and connect-time guidance.
+
+### Added
+
+- **Release Readiness**: `list_readiness_releases`, `get_readiness_release`,
+  `search_readiness_tests`, `set_readiness_critical` and
+  `exclude_readiness_release_run` answer "can we ship this release?" and let
+  you mark tests critical or leave a run out of the report.
+- **Defect types**: `list_defect_types` and `set_defect_type` label why a
+  failed test failed.
+- **`run_selected_tests`** runs tests you pick on a branch in GitHub Actions.
+  The first call only previews; a second call with the preview's
+  `confirm_token` starts the run.
+- **More manual test case tools**: `edit_manual_test_case_data` (test data),
+  `copy_manual_test_case`, `reorder_manual_test_cases`,
+  `bulk_update_manual_test_cases`, `restore_manual_test_case_version`,
+  `update_manual_test_case_comment` and `update_manual_test_suite`.
+- **Guidance when an agent connects**: the server sends the hosted MCP's short
+  instructions (where to start, what needs a yes first).
+
+### Changed
+
+- **Every tool description and parameter now matches the hosted MCP**, among
+  them: `health` reports `tokenAccess` (a read-only token is refused by tools
+  that change data), `get_run_details` flags incomplete run data,
+  `update_manual_test_case` moves a case with `updates.suiteId` and unlinks
+  issues with `updates.removeIssues`, `list_testruns` `search` also matches a
+  commit SHA prefix, and `get_rerun_selection` / `rerun_test` take
+  `excludeTestIds`.
+- **A re-run or test run start that times out says it may have started** and
+  how to check, instead of "TestDino could not be reached".
+- **Empty text is sent as given** when creating a manual test case or suite,
+  or linking an automated test, instead of being dropped.
+
 ## 2.2.5
 
 ### Fixed

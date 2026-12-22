@@ -122,61 +122,61 @@ export async function handleCreateManualTestCase(
     };
 
     // Add optional fields
-    if (args?.description) {
+    if (args?.description !== undefined) {
       body.description = String(args.description);
     }
-    if (args?.status) {
+    if (args?.status !== undefined) {
       body.status = String(args.status);
     }
-    if (args?.testStepsDeclarationType) {
+    if (args?.testStepsDeclarationType !== undefined) {
       body.testStepsDeclarationType = String(args.testStepsDeclarationType);
     }
-    if (args?.preconditions) {
+    if (args?.preconditions !== undefined) {
       body.preconditions = String(args.preconditions);
     }
-    if (args?.postconditions) {
+    if (args?.postconditions !== undefined) {
       body.postconditions = String(args.postconditions);
     }
-    if (args?.steps) {
+    if (args?.steps !== undefined) {
       body.steps = args.steps;
     }
-    if (args?.priority) {
+    if (args?.priority !== undefined) {
       body.priority = String(args.priority);
     }
-    if (args?.severity) {
+    if (args?.severity !== undefined) {
       body.severity = String(args.severity);
     }
-    if (args?.type) {
+    if (args?.type !== undefined) {
       body.type = String(args.type);
     }
-    if (args?.layer) {
+    if (args?.layer !== undefined) {
       body.layer = String(args.layer);
     }
-    if (args?.behavior) {
+    if (args?.behavior !== undefined) {
       body.behavior = String(args.behavior);
     }
-    if (args?.automationStatus) {
+    if (args?.automationStatus !== undefined) {
       body.automationStatus = String(args.automationStatus);
     }
-    if (args?.tags) {
+    if (args?.tags !== undefined) {
       body.tags = String(args.tags);
     }
-    if (args?.flags) {
+    if (args?.flags !== undefined) {
       body.flags = args.flags.map(String);
     }
-    if (args?.attachments) {
+    if (args?.attachments !== undefined) {
       body.attachments = args.attachments;
     }
-    if (args?.customFields) {
+    if (args?.customFields !== undefined) {
       body.customFields = args.customFields;
     }
-    if (args?.variables) {
+    if (args?.variables !== undefined) {
       body.variables = args.variables;
     }
-    if (args?.datasets) {
+    if (args?.datasets !== undefined) {
       body.datasets = args.datasets;
     }
-    if (args?.issues) {
+    if (args?.issues !== undefined) {
       body.issues = args.issues;
     }
     if (args?.allowDuplicate !== undefined) {

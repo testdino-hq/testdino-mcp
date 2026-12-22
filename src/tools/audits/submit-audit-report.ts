@@ -19,6 +19,7 @@ import {
   readMarkdownFromPath,
   writeLocalReport,
 } from "./shared.js";
+import { hostedTool } from "../../hosted/index.js";
 
 interface SubmitAuditReportArgs {
   token?: string;
@@ -37,147 +38,19 @@ interface SubmitAuditReportArgs {
   outputPath?: string;
 }
 
+const hostedSubmit = hostedTool("submit_audit_report");
+const hostedSchema = hostedSubmit.inputSchema as {
+  properties: Record<string, unknown>;
+  required?: string[];
+};
+
+// The hosted definition plus the audit-file arguments only a local package can serve.
 export const submitAuditReportTool = {
-  name: "submit_audit_report",
-  title: "Submit TestDino Audit Report",
-  description:
-    "Saves a completed TestDino Playwright audit and returns its score. Requires write permission. Call it only after showing the user the findings and getting their yes, or when they explicitly asked to save the audit. If they decline, do not submit or ask again. Call this only AFTER get_audit_report(action='context') and after you have analyzed the local Playwright code and produced findings. markdownReport is required; include findings, recommendations, reportName, branch, scope, and target as available. Do NOT compute a score — TestDino derives it from the findings you submit and returns it with a per-category breakdown. orgId is required — resolve it via health() if you do not have it. Every finding MUST include title, summary, and severity (low|medium|high|critical) — incomplete findings are rejected, not stored. category is normalized to a known bucket. target, if sent, accepts only { value, path } as non-empty strings. Use the same branch/scope/target you passed to get_audit_report(action='context') so the report attaches to the right context.",
+  ...hostedSubmit,
   inputSchema: {
-    type: "object",
+    ...hostedSchema,
     properties: {
-      projectId: {
-        type: "string",
-        description: "Project ID (required)",
-      },
-      orgId: {
-        type: "string",
-        description:
-          "Organization ID (required to submit). Resolve via health() if you don't have it.",
-      },
-      branch: {
-        type: "string",
-        description: "Git branch that was audited.",
-      },
-      scope: {
-        type: "string",
-        enum: ["testcase", "feature", "spec_file", "suite"],
-        description: "Audit scope. Defaults to 'suite'.",
-      },
-      target: {
-        type: "object",
-        properties: {
-          value: {
-            type: "string",
-            minLength: 1,
-          },
-          path: {
-            type: "string",
-            minLength: 1,
-          },
-        },
-        additionalProperties: false,
-        description:
-          "Optional scoped-audit target. Only { value, path } (non-empty strings) are stored — the dashboard reads these; any other key is rejected.",
-      },
-      reportName: {
-        type: "string",
-        description: "Short human-readable title for the saved report",
-      },
-      score: {
-        type: "number",
-        description:
-          "Ignored. TestDino computes the score from findings; kept so older clients still submit.",
-      },
-      findings: {
-        type: "array",
-        items: {
-          type: "object",
-          properties: {
-            category: {
-              type: "string",
-              description:
-                'Audit category. Prefer one of: surface_level_tests, missing_validation, stability_issues, hard_to_maintain, coverage_gaps, organization_ownership, setup_configuration, duplication_overlap, other. Unknown or missing values normalize to "other".',
-            },
-            subCategory: {
-              type: "string",
-            },
-            severity: {
-              type: "string",
-              enum: ["low", "medium", "high", "critical"],
-              description:
-                "Required. Impact level: low, medium, high, or critical.",
-            },
-            title: {
-              type: "string",
-              minLength: 1,
-              description: "Required. Short issue label.",
-            },
-            summary: {
-              type: "string",
-              minLength: 1,
-              description:
-                "Required. Why confidence is lost — rendered as the finding summary.",
-            },
-            recommendation: {
-              type: "string",
-              description:
-                "What to change, where, and the stronger pattern to use.",
-            },
-            prevalence: {
-              type: "string",
-              description:
-                'Counts, ratios, or scope, e.g. "7 call sites across 2 files".',
-            },
-            evidence: {
-              type: "array",
-              items: {
-                anyOf: [
-                  {
-                    type: "string",
-                  },
-                  {
-                    type: "object",
-                    properties: {
-                      file: {
-                        type: "string",
-                      },
-                      lineStart: {
-                        type: "number",
-                      },
-                      lineEnd: {
-                        type: "number",
-                      },
-                      label: {
-                        type: "string",
-                      },
-                      observation: {
-                        type: "string",
-                      },
-                    },
-                    additionalProperties: true,
-                  },
-                ],
-              },
-              description:
-                "Concrete file:line examples, as strings or {file, lineStart, lineEnd, observation} objects.",
-            },
-          },
-          required: ["severity", "title", "summary"],
-          additionalProperties: true,
-        },
-        description: "Structured findings for the completed report",
-      },
-      recommendations: {
-        type: "array",
-        items: {
-          type: "string",
-        },
-        description: "Recommendation strings for the completed report",
-      },
-      markdownReport: {
-        type: "string",
-        description: "Completed markdown report (required).",
-      },
+      ...hostedSchema.properties,
       markdownReportPath: {
         type: "string",
         description:
@@ -194,17 +67,10 @@ export const submitAuditReportTool = {
           "Relative file path for the local save (see writeMarkdown). Resolved from TESTDINO_MCP_WORKSPACE. Defaults to TEST-AUDIT.md.",
       },
     },
-    required: ["projectId"],
-    additionalProperties: false,
-    $schema: "http://json-schema.org/draft-07/schema#",
-  },
-  annotations: {
-    readOnlyHint: false,
-    destructiveHint: false,
-    openWorldHint: false,
-  },
-  execution: {
-    taskSupport: "forbidden",
+    // markdownReportPath can stand in for markdownReport here.
+    required: (hostedSchema.required ?? []).filter(
+      (r) => r !== "markdownReport"
+    ),
   },
 };
 

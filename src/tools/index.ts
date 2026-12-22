@@ -77,6 +77,30 @@ export {
   updateManualTestCaseTool,
   handleUpdateManualTestCase,
 } from "./manual-testcases/update-manual-test-case.js";
+export {
+  copyManualTestCaseTool,
+  handleCopyManualTestCase,
+} from "./manual-testcases/copy-manual-test-case.js";
+export {
+  reorderManualTestCasesTool,
+  handleReorderManualTestCases,
+} from "./manual-testcases/reorder-manual-test-cases.js";
+export {
+  bulkUpdateManualTestCasesTool,
+  handleBulkUpdateManualTestCases,
+} from "./manual-testcases/bulk-update-manual-test-cases.js";
+export {
+  restoreManualTestCaseVersionTool,
+  handleRestoreManualTestCaseVersion,
+} from "./manual-testcases/restore-manual-test-case-version.js";
+export {
+  updateManualTestCaseCommentTool,
+  handleUpdateManualTestCaseComment,
+} from "./manual-testcases/update-manual-test-case-comment.js";
+export {
+  editManualTestCaseDataTool,
+  handleEditManualTestCaseData,
+} from "./manual-testcases/edit-manual-test-case-data.js";
 
 // Manual test suites tools
 export {
@@ -87,6 +111,10 @@ export {
   createManualTestSuiteTool,
   handleCreateManualTestSuite,
 } from "./manual-testsuites/create-manual-test-suite.js";
+export {
+  updateManualTestSuiteTool,
+  handleUpdateManualTestSuite,
+} from "./manual-testsuites/update-manual-test-suite.js";
 
 // Automation links (manual case ↔ automated test)
 export {
@@ -240,3 +268,41 @@ export {
   getPullRequestsTool,
   handleGetPullRequests,
 } from "./account/get-pull-requests.js";
+
+// Release Readiness
+export {
+  listReadinessReleasesTool,
+  handleListReadinessReleases,
+} from "./readiness/list-readiness-releases.js";
+export {
+  getReadinessReleaseTool,
+  handleGetReadinessRelease,
+} from "./readiness/get-readiness-release.js";
+export {
+  searchReadinessTestsTool,
+  handleSearchReadinessTests,
+} from "./readiness/search-readiness-tests.js";
+export {
+  setReadinessCriticalTool,
+  handleSetReadinessCritical,
+} from "./readiness/set-readiness-critical.js";
+export {
+  excludeReadinessReleaseRunTool,
+  handleExcludeReadinessReleaseRun,
+} from "./readiness/exclude-readiness-release-run.js";
+
+// Defect types
+export {
+  listDefectTypesTool,
+  handleListDefectTypes,
+} from "./defect-types/list-defect-types.js";
+export {
+  setDefectTypeTool,
+  handleSetDefectType,
+} from "./defect-types/set-defect-type.js";
+
+// Run picked tests in CI
+export {
+  runSelectedTestsTool,
+  handleRunSelectedTests,
+} from "./testruns/run-selected-tests.js";

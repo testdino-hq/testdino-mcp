@@ -5,48 +5,14 @@
 import { endpoints } from "../../lib/endpoints.js";
 import { apiRequestJson } from "../../lib/request.js";
 import { getApiKey } from "../../lib/env.js";
+import { hostedTool } from "../../hosted/index.js";
 
 interface GetReleaseArgs {
   projectId: string;
   releaseId: string;
 }
 
-export const getReleaseTool = {
-  name: "get_release",
-  title: "Get Release",
-  description:
-    'Get the full details of one release: dates, status, linked issues, parent/root, and rolled-up progress stats (run counts, test status breakdown across all runs in this release and its descendants). releaseId accepts either the internal _id or a counter-style ID like "MS-12".',
-  inputSchema: {
-    type: "object",
-    properties: {
-      projectId: {
-        type: "string",
-        description: "Project ID",
-      },
-      releaseId: {
-        type: "string",
-        description: "Internal _id or counter-style ID",
-      },
-    },
-    required: ["projectId", "releaseId"],
-    additionalProperties: false,
-    $schema: "http://json-schema.org/draft-07/schema#",
-  },
-  annotations: {
-    readOnlyHint: true,
-    destructiveHint: false,
-    openWorldHint: false,
-  },
-  execution: {
-    taskSupport: "forbidden",
-  },
-  _meta: {
-    ui: {
-      resourceUri: "ui://testdino/tool/get_release/v1",
-    },
-    "ui/resourceUri": "ui://testdino/tool/get_release/v1",
-  },
-};
+export const getReleaseTool = hostedTool("get_release");
 
 export async function handleGetRelease(args?: GetReleaseArgs) {
   const token = getApiKey(args);

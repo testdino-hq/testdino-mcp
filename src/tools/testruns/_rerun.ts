@@ -19,7 +19,8 @@ export interface RerunToolOutput {
 export async function postRerun(
   url: string,
   token: string,
-  body: Record<string, unknown>
+  body: Record<string, unknown>,
+  what = "re-run"
 ): Promise<RerunToolOutput> {
   let response: Response;
   try {
@@ -35,7 +36,7 @@ export async function postRerun(
     // instead of letting the agent read it as "nothing happened" and try again.
     if (message.includes("timed out")) {
       throw new Error(
-        `${message}. The re-run may already have started — check list_testruns ` +
+        `${message}. The ${what} may already have started — check list_testruns ` +
           `or the repository's GitHub Actions before calling this again.`
       );
     }

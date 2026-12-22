@@ -5,6 +5,7 @@
 import { endpoints } from "../../lib/endpoints.js";
 import { apiRequestJson } from "../../lib/request.js";
 import { getApiKey } from "../../lib/env.js";
+import { hostedTool } from "../../hosted/index.js";
 
 interface UpdateSessionArgs {
   projectId: string;
@@ -12,48 +13,7 @@ interface UpdateSessionArgs {
   updates: Record<string, unknown>;
 }
 
-export const updateSessionTool = {
-  name: "update_session",
-  title: "Update Exploratory Session",
-  description:
-    'Modify an existing exploratory session, or close it. Closing is permanent: send updates.status="closed" only when the user asks to close the session, never as part of another edit. Send only fields you want to change inside the updates object. Requires write permission. Allowed fields: name, mission, sessionType, config, environment, releaseId, assigneeUserId, state, estimate, tags, linkedIssues. Closing works like the UI "Close session" button: it freezes the session and snaps state to the project\'s "Done" option; MCP cannot reopen it. Files cannot be added over MCP — tell the user to use the TestDino UI. IMPORTANT: updates.tags must be a JSON array of strings — e.g. ["exploratory","auth"] — NOT a comma-separated string.',
-  inputSchema: {
-    type: "object",
-    properties: {
-      projectId: {
-        type: "string",
-        description: "Project ID",
-      },
-      sessionId: {
-        type: "string",
-        description: "Internal _id or counter-style ID",
-      },
-      updates: {
-        type: "object",
-        additionalProperties: {},
-        description:
-          'Fields to update: name, mission, sessionType, config, environment, releaseId, assigneeUserId, state, estimate, tags, linkedIssues. status="closed" closes the session.',
-      },
-    },
-    required: ["projectId", "sessionId", "updates"],
-    additionalProperties: false,
-    $schema: "http://json-schema.org/draft-07/schema#",
-  },
-  annotations: {
-    readOnlyHint: false,
-    destructiveHint: true,
-    openWorldHint: false,
-  },
-  execution: {
-    taskSupport: "forbidden",
-  },
-  _meta: {
-    ui: {
-      resourceUri: "ui://testdino/tool/update_session/v1",
-    },
-    "ui/resourceUri": "ui://testdino/tool/update_session/v1",
-  },
-};
+export const updateSessionTool = hostedTool("update_session");
 
 export async function handleUpdateSession(args?: UpdateSessionArgs) {
   const token = getApiKey(args);

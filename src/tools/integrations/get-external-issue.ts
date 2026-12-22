@@ -1,6 +1,7 @@
 import { endpoints } from "../../lib/endpoints.js";
 import { apiRequestJson } from "../../lib/request.js";
 import { getApiKey } from "../../lib/env.js";
+import { hostedTool } from "../../hosted/index.js";
 
 interface GetExternalIssueArgs {
   token?: string;
@@ -16,60 +17,7 @@ interface GetExternalIssueArgs {
   target?: Record<string, string | number | boolean>;
 }
 
-export const getExternalIssueTool = {
-  name: "get_external_issue",
-  title: "Get External Issue",
-  description:
-    "Fetch external issue/task details by provider IDs or keys previously linked to TestDino, such as Jira keys TD-17 or Linear issue identifiers.",
-  inputSchema: {
-    type: "object",
-    properties: {
-      projectId: {
-        type: "string",
-        description: "TestDino project ID",
-      },
-      provider: {
-        type: "string",
-        enum: ["jira", "linear", "asana"],
-        description:
-          "Provider to read issues from. monday.com and GitHub have no issue read route.",
-      },
-      issueIds: {
-        type: "array",
-        items: {
-          type: "string",
-          minLength: 1,
-        },
-        minItems: 1,
-        maxItems: 20,
-        description: "External issue IDs or keys (at most 20).",
-      },
-      target: {
-        type: "object",
-        additionalProperties: {},
-        description:
-          "Provider-specific target/context values. For Jira, pass { defaultApp } to read from a specific Atlassian site/resource.",
-      },
-    },
-    required: ["projectId", "provider", "issueIds"],
-    additionalProperties: false,
-    $schema: "http://json-schema.org/draft-07/schema#",
-  },
-  annotations: {
-    readOnlyHint: true,
-    destructiveHint: false,
-    openWorldHint: true,
-  },
-  execution: {
-    taskSupport: "forbidden",
-  },
-  _meta: {
-    ui: {
-      resourceUri: "ui://testdino/tool/get_external_issue/v1",
-    },
-    "ui/resourceUri": "ui://testdino/tool/get_external_issue/v1",
-  },
-};
+export const getExternalIssueTool = hostedTool("get_external_issue");
 
 export async function handleGetExternalIssue(args?: GetExternalIssueArgs) {
   const token = getApiKey(args);

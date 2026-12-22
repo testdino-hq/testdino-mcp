@@ -21,6 +21,7 @@ const hosted = JSON.parse(
     { prompt: string; arguments: Record<string, string>; result: unknown }
   >;
   guideSha256: string;
+  instructions: string;
 };
 
 // The only additions: audit report files only a local package can read or write.
@@ -88,6 +89,10 @@ describe("same catalogue as the hosted MCP", () => {
       );
       expect(extra.sort()).toEqual([...args].sort());
     }
+  });
+
+  it("sends the hosted instructions when an agent connects", () => {
+    expect(client.getInstructions()).toBe(hosted.instructions);
   });
 
   it("lists the hosted resources, the MCP Apps card included", async () => {
