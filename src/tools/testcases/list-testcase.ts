@@ -26,6 +26,7 @@ interface ListTestCasesArgs {
   sort?: "name_asc" | "name_desc" | "duration_asc" | "duration_desc";
   by_tag?: string;
   by_test_controls?: string;
+  by_sentry?: string;
   by_total_runtime?: string;
   by_artifacts?: boolean;
   by_attempt_number?: number;
@@ -51,6 +52,7 @@ interface ListTestCasesParams {
   sort?: string;
   by_tag?: string;
   by_test_controls?: string;
+  by_sentry?: string;
   by_total_runtime?: string;
   by_artifacts?: string;
   by_attempt_number?: number;
@@ -113,6 +115,9 @@ export async function handleListTestCases(args?: ListTestCasesArgs) {
     }
     if (args?.by_test_controls) {
       params.by_test_controls = String(args.by_test_controls);
+    }
+    if (args?.by_sentry) {
+      params.by_sentry = String(args.by_sentry);
     }
     if (args?.by_total_runtime) {
       params.by_total_runtime = String(args.by_total_runtime);

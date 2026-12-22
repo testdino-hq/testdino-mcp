@@ -34,6 +34,10 @@ descriptions, parameters, refusals and connect-time guidance.
   issues with `updates.removeIssues`, `list_testruns` `search` also matches a
   commit SHA prefix, and `get_rerun_selection` / `rerun_test` take
   `excludeTestIds`.
+- **Sentry verdicts**: `list_testcase` filters failed tests by `by_sentry`
+  (`app_error`, `likely_test_problem`, `not_checked`), and the run, test
+  details and debug answers describe the `sentry` block they carry;
+  `debug_testcase` `testrun_id` now also picks the run the verdict comes from.
 - **A re-run or test run start that times out says it may have started** and
   how to check, instead of "TestDino could not be reached".
 - **Empty text is sent as given** when creating a manual test case or suite,
