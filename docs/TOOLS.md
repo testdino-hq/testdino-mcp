@@ -1897,6 +1897,7 @@ Refusals are `isError: true` results with the full body (`success: false`, `erro
 | `CONFIRM_REQUIRED`         | `confirm` was not `true`. Checked first. Show the user the selection, ask for the mode and a yes, then call again with `mode` and `confirm: true`.   |
 | `MODE_REQUIRED`            | Ask the user which code to re-run. Carries `rerun_mechanism` (when it can be established) and `command`.                                             |
 | `NOTHING_TO_RERUN`         | The selection is empty. Check the scope or the ids. Carries `selected: 0` and `in_scope`.                                                            |
+| `RUNNER_NOT_SUPPORTED`     | The run came from a test runner TestDino cannot re-run yet (only Playwright and e2e runs can be). Nothing was started; tell the user.                |
 | `IN_RUN_CANNOT_TAG`        | A re-run inside the original GitHub run keeps that run's tags and cannot add more. Drop `tags`, or use `latest`.                                     |
 | `REF_REQUIRED`             | The run recorded no branch. Pass `ref`.                                                                                                              |
 | `GITHUB_NOT_CONNECTED`     | No GitHub repository is connected to the project. Run the `command` by hand.                                                                         |
