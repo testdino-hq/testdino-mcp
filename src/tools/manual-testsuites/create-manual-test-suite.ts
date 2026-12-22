@@ -5,6 +5,7 @@
 import { endpoints } from "../../lib/endpoints.js";
 import { apiRequestJson } from "../../lib/request.js";
 import { getApiKey } from "../../lib/env.js";
+import { hostedTool } from "../../hosted/index.js";
 
 interface CreateManualTestSuiteArgs {
   projectId: string;
@@ -20,49 +21,7 @@ interface CreateManualTestSuiteBody {
   parentSuiteId?: string;
 }
 
-export const createManualTestSuiteTool = {
-  name: "create_manual_test_suite",
-  title: "Create Manual Test Suite",
-  description:
-    "Create a new test suite folder for organizing manual test cases. Requires write permission. Use parentSuiteId to nest it under an existing suite — get the ID from list_manual_test_suites() first.",
-  inputSchema: {
-    type: "object",
-    properties: {
-      projectId: {
-        type: "string",
-        description: "Project ID",
-      },
-      name: {
-        type: "string",
-        maxLength: 500,
-        description: "Suite name",
-      },
-      parentSuiteId: {
-        type: "string",
-      },
-      description: {
-        type: "string",
-      },
-    },
-    required: ["projectId", "name"],
-    additionalProperties: false,
-    $schema: "http://json-schema.org/draft-07/schema#",
-  },
-  annotations: {
-    readOnlyHint: false,
-    destructiveHint: false,
-    openWorldHint: false,
-  },
-  execution: {
-    taskSupport: "forbidden",
-  },
-  _meta: {
-    ui: {
-      resourceUri: "ui://testdino/tool/create_manual_test_suite/v1",
-    },
-    "ui/resourceUri": "ui://testdino/tool/create_manual_test_suite/v1",
-  },
-};
+export const createManualTestSuiteTool = hostedTool("create_manual_test_suite");
 
 export async function handleCreateManualTestSuite(
   args?: CreateManualTestSuiteArgs
@@ -92,10 +51,10 @@ export async function handleCreateManualTestSuite(
     };
 
     // Add optional fields
-    if (args?.description) {
+    if (args?.description !== undefined) {
       body.description = String(args.description);
     }
-    if (args?.parentSuiteId) {
+    if (args?.parentSuiteId !== undefined) {
       body.parentSuiteId = String(args.parentSuiteId);
     }
 

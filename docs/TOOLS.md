@@ -1,6 +1,6 @@
 # TestDino MCP Server - Tools Documentation
 
-This guide covers every tool and prompt in the `@testdino/mcp` server. From 2.2.0 the package exposes exactly what the hosted TestDino MCP exposes — the same tools, parameters, descriptions, prompts and skills guide — and answers every call the way the hosted server does. The only package-only features are local-file conveniences: manual test case attachments given as local file paths (`create_manual_test_case`, and `updates.attachments.add` on `update_manual_test_case`), and the `markdownReportPath` / `writeMarkdown` / `outputPath` arguments of `submit_audit_report`.
+This guide covers every tool and prompt in the `@testdino/mcp` server. From 2.2.0 the package exposes exactly what the hosted TestDino MCP exposes — the same tools, parameters, descriptions, prompts and skills guide — and answers every call the way the hosted server does. The only package-only feature is a local-file convenience: the `markdownReportPath` / `writeMarkdown` / `outputPath` arguments of `submit_audit_report`.
 
 > **Platform Support**: The tools work with any MCP-compatible client. Setup is verified on **Cursor**, **Claude Desktop**, **VS Code**, and **JetBrains** IDEs. Paths below use Cursor's `.cursor/mcp.json` — substitute the equivalent file for your client.
 
@@ -33,13 +33,14 @@ Every tool answers the same way.
 - **Invalid arguments**: refused before any request is made — `isError` is `true` and the text starts with `MCP error -32602: Input validation error: Invalid arguments for tool <name>:` followed by the problems (wrong type, missing required argument, value out of range or not allowed), in the same words and order as the hosted MCP. Arguments a tool does not declare are ignored.
 - **Unknown tool**: the call fails with `Tool <name> not found`.
 - **No PAT, an audit report file that cannot be read, or the network failing**: `isError` is `true` with a message saying what went wrong. A read that fails on a dropped connection is retried twice first.
-- **Destructive tools** carry `destructiveHint`, so clients that honour it ask before running them: `update_manual_test_case`, `unlink_automated_test`, `update_release`, `update_manual_run`, `update_run_test_case`, `update_session`, `quarantine_tests`, `release_quarantine`, `set_test_critical`. Read-only tools carry `readOnlyHint`.
+- **Destructive tools** carry `destructiveHint`, so clients that honour it ask before running them: `update_manual_test_case`, `edit_manual_test_case_data`, `update_manual_test_suite`, `unlink_automated_test`, `reorder_manual_test_cases`, `bulk_update_manual_test_cases`, `restore_manual_test_case_version`, `update_manual_test_case_comment`, `update_release`, `update_manual_run`, `update_run_test_case`, `update_session`, `quarantine_tests`, `update_quarantine`, `release_quarantine`, `set_test_critical`, `assign_test`, `set_readiness_critical` and `exclude_readiness_release_run`. Read-only tools carry `readOnlyHint`.
+- **A read-only token** (`tokenAccess: "read"` in `health`) can call every read tool; a tool that changes data answers `403 TOKEN_READ_ONLY` before anything is written.
 
 ## Cards in AI chats
 
 AI tools that render MCP Apps (Claude Desktop) also show some answers as a card. Each card tool names its card in `_meta.ui.resourceUri`, and the package fetches the card HTML from the TestDino MCP, so it ships no copy:
 
-- `health`, `list_testruns`, `list_testcase`, `get_run_details`, `get_run_error_clusters`, `get_testcase_details`, `get_flake_verdict`, `get_rerun_selection`, `get_ai_insights`, `rerun_test`, `list_manual_test_cases`, `list_manual_test_suites`, `list_automated_tests`, `get_manual_test_case`, `get_test_case_links`, `create_manual_test_case`, `update_manual_test_case`, `create_manual_test_suite`, `link_automated_test`, `unlink_automated_test`, `bulk_link_automated_tests`, `list_test_controls`, `get_test_controls`, `get_quarantine`, `quarantine_tests`, `update_quarantine`, `release_quarantine`, `set_test_critical`, `assign_test`, `watch_test`, `get_org_details`, `get_project_details`, `get_pull_requests`, `list_releases`, `get_release`, `create_release`, `update_release`, `list_manual_runs`, `get_manual_run`, `create_manual_run`, `update_manual_run`, `list_run_test_cases`, `update_run_test_case`, `list_sessions`, `get_session`, `create_session`, `update_session`, `get_integration_status`, `connect_integration`, `create_external_issue` and `get_external_issue`: `ui://testdino/tool/<tool>/v1`, from `GET /api/mcp/ui/tools/<tool>`.
+- `health`, `list_testruns`, `list_testcase`, `get_run_details`, `get_run_error_clusters`, `get_testcase_details`, `get_flake_verdict`, `get_rerun_selection`, `get_ai_insights`, `rerun_test`, `list_manual_test_cases`, `list_manual_test_suites`, `list_automated_tests`, `get_manual_test_case`, `get_test_case_links`, `create_manual_test_case`, `update_manual_test_case`, `edit_manual_test_case_data`, `create_manual_test_suite`, `update_manual_test_suite`, `copy_manual_test_case`, `reorder_manual_test_cases`, `bulk_update_manual_test_cases`, `restore_manual_test_case_version`, `update_manual_test_case_comment`, `link_automated_test`, `unlink_automated_test`, `bulk_link_automated_tests`, `list_test_controls`, `get_test_controls`, `get_quarantine`, `quarantine_tests`, `update_quarantine`, `release_quarantine`, `set_test_critical`, `assign_test`, `watch_test`, `list_releases`, `get_release`, `create_release`, `update_release`, `list_manual_runs`, `get_manual_run`, `create_manual_run`, `update_manual_run`, `list_run_test_cases`, `update_run_test_case`, `list_sessions`, `get_session`, `create_session`, `update_session`, `get_org_details`, `get_project_details`, `get_pull_requests`, `get_integration_status`, `connect_integration`, `create_external_issue` and `get_external_issue`: `ui://testdino/tool/<tool>/v1`, from `GET /api/mcp/ui/tools/<tool>`.
 - `show_audit_report`: `ui://testdino/audit-report/v1`, from `GET /api/mcp/ui/audit-report` (see [show_audit_report](#show_audit_report)).
 
 The card reads the same `structuredContent` described above, so the text answer is the same with or without it. Cards never show emails, user ids, stack traces, logs, download links, shell commands, descriptions or steps. Clicking a run, a test case or an automated test opens it in TestDino; Test Controls cards open the Test Controls page on the matching tab.
@@ -63,10 +64,11 @@ The card reads the same `structuredContent` described above, so the text answer 
 - [verify_fix](#verify_fix)
 - [get_run_error_clusters](#get_run_error_clusters)
 
-**Re-run:**
+**Re-run and run picked tests:**
 
 - [get_rerun_selection](#get_rerun_selection)
 - [rerun_test](#rerun_test)
+- [run_selected_tests](#run_selected_tests)
 
 **Test Quality Audit:**
 
@@ -80,8 +82,15 @@ The card reads the same `structuredContent` described above, so the text answer 
 - [get_manual_test_case](#get_manual_test_case)
 - [create_manual_test_case](#create_manual_test_case)
 - [update_manual_test_case](#update_manual_test_case)
+- [edit_manual_test_case_data](#edit_manual_test_case_data)
+- [copy_manual_test_case](#copy_manual_test_case)
+- [reorder_manual_test_cases](#reorder_manual_test_cases)
+- [bulk_update_manual_test_cases](#bulk_update_manual_test_cases)
+- [restore_manual_test_case_version](#restore_manual_test_case_version)
+- [update_manual_test_case_comment](#update_manual_test_case_comment)
 - [list_manual_test_suites](#list_manual_test_suites)
 - [create_manual_test_suite](#create_manual_test_suite)
+- [update_manual_test_suite](#update_manual_test_suite)
 
 **Automation Links (manual case ↔ automated test):**
 
@@ -141,6 +150,19 @@ The card reads the same `structuredContent` described above, so the text answer 
 - [get_project_details](#get_project_details)
 - [get_pull_requests](#get_pull_requests)
 
+**Release Readiness:**
+
+- [list_readiness_releases](#list_readiness_releases)
+- [get_readiness_release](#get_readiness_release)
+- [search_readiness_tests](#search_readiness_tests)
+- [set_readiness_critical](#set_readiness_critical)
+- [exclude_readiness_release_run](#exclude_readiness_release_run)
+
+**Defect types:**
+
+- [list_defect_types](#list_defect_types)
+- [set_defect_type](#set_defect_type)
+
 **Prompts:**
 
 - [Prompts](#prompts)
@@ -158,6 +180,8 @@ Call `health` when you need a `projectId` or `orgId` you don't have yet. It conf
 Each organization also carries your `role` there (owner, admin, member, billing or viewer). It is informational, not a permission check; the server enforces real permissions on every call. A token scoped to all projects of an organization shows `projects: { "allProjects": true }` with no names, so ask the user which `projectId` to use. A recently renamed organization or project can show its old name for up to 30 seconds.
 
 Call it again when another tool reports a project or auth error: it shows which projects the token can actually reach.
+
+`tokenAccess: "read"` means the token can only read: every tool that changes data answers `TOKEN_READ_ONLY`, so tell the user before trying one.
 
 Read-only. It makes no call beyond the TestDino MCP server.
 
@@ -214,6 +238,7 @@ No parameters.
   - `orgId`, `orgName` (`null` if the name is not known yet)
   - `role`: your role in that organization, or `null` if you are no longer a member
   - `projects`: either a list of `{ projectId, projectName }` (`projectName` may be `null`), or `{ "allProjects": true }` for an all-projects scope
+- `tokenAccess`: `"read"` for a read-only token, `"write"` otherwise.
 - `expiresAt`, `createdAt`: the token's expiry and creation time (ISO 8601), or `null` when `patValid` is `false`.
 
 ### Error Handling
@@ -245,7 +270,7 @@ Filters combine:
 - **Branch, author, commit, environment**: `by_branch`, `by_author`, `by_commit` (hash prefix), `by_environment`
 - **Time**: `by_time_interval` accepts `"weekly"` (7 days), `"monthly"` (30 days), compact `"12h"` / `"3d"` / `"2w"`, `"last 5 days"` (hours, days or weeks), or an inclusive date range `"YYYY-MM-DD,YYYY-MM-DD"`. A value in any other form is ignored, so no time filter is applied.
 - **Status**: `by_status` (`passed`, `failed`, `interrupted`, `incomplete`, `running`)
-- **Search**: `search` matches the commit message, or the exact run counter when the value is numeric
+- **Search**: `search` matches the commit message; a number also matches the run counter, and 7–40 hex characters the commit SHA prefix (a leading `#` is allowed)
 - **Tags**: `by_test_case_tags`, runs containing test cases with these tags
 - **Test Controls**: `by_test_controls`: `"excluded"` = runs that had quarantined failures, `"critical"` = runs where a critical test passed only on retry, `"any"` = runs Test Controls changed
 
@@ -266,7 +291,7 @@ Read-only.
 | `by_commit`         | string  | no       |                                                                       | Filter by commit hash prefix                                                                                                                                                                                                                                                               |
 | `by_environment`    | string  | no       |                                                                       | Filter by CI/deployment environment                                                                                                                                                                                                                                                        |
 | `by_status`         | string  | no       | one of `passed`, `failed`, `interrupted`, `incomplete`, `running`     | Filter by run status                                                                                                                                                                                                                                                                       |
-| `search`            | string  | no       |                                                                       | Search run commit message, or exact counter when numeric                                                                                                                                                                                                                                   |
+| `search`            | string  | no       |                                                                       | Search run commit message; a number also matches the run counter and 7-40 hex characters the commit SHA prefix ("#" prefix allowed)                                                                                                                                                        |
 | `by_test_case_tags` | string  | no       |                                                                       | Comma-separated test case tags contained in the run                                                                                                                                                                                                                                        |
 | `by_test_controls`  | string  | no       | one of `excluded`, `critical`, `any`                                  | Runs Test Controls changed, as the runs list filter: "excluded" = had quarantined failures, "critical" = a critical test passed only on retry, "any" = changed by Test Controls. Each run carries `quarantine` ({state, excluded_count, critical_flaky}; null for reporters before 2.8.0). |
 | `sort`              | string  | no       | one of `counter_desc`, `counter_asc`, `duration_asc`, `duration_desc` | Run list sort order                                                                                                                                                                                                                                                                        |
@@ -402,6 +427,8 @@ Returns one entry per requested run: status, timing, result counts, git and CI m
 Look a run up by `testrun_id` or by `counter` (the run number shown in the app, e.g. `47`). Ask for up to 20 runs at once with a comma-separated list: `testrun_id: "id1,id2"` or `counter: "47,48,49"`. To find runs by branch, time, author, environment or PR, call `list_testruns` first and pass the IDs it returns here.
 
 Set `include_ai_insights: true` with a single `testrun_id` to also get the run's AI Insights under `ai_insights`: failure categorization (flaky / bug / UI change), failure clusters, new-failure cards, the error-analysis table and the written run summary. With `counter` or a batch, `ai_insights` is `{ "status": "skipped", "reason": "..." }`. AI payloads are generated lazily: if a section reports `processing` or `not_generated`, poll `get_ai_insights(testrun_id)` until it reports `completed` instead of calling this again. An `unavailable` section carries the upstream `statusCode`; a 5xx or timeout is worth one retry through `get_ai_insights`, a 4xx is final.
+
+A non-null `data_completeness` names results the server never received (tests or retry attempts), so the counts are not final: say the run data is incomplete.
 
 This tool does not list the run's test cases; use `list_testcase` with the run ID for those, and `get_run_error_clusters` to group its failures.
 
@@ -1917,7 +1944,7 @@ Two 409s refuse the timing rather than the selection: `RUN_NOT_FINALIZED` (the r
 
 A missing `confirm`, a non-boolean `confirm`, a `mode` other than `same-commit` / `latest`, a malformed `runId` or test id, more than 10000 ids, or more than 10 tags are refused by input validation before any request.
 
-The request waits up to 30 seconds. If it times out, the result says the re-run may already have started: check `list_testruns` or the repository's GitHub Actions before calling again.
+The request waits up to 30 seconds. If it times out, the result is `502 UPSTREAM_ERROR` whose message says the re-run may already have started: check `list_testruns` or the repository's GitHub Actions before calling again.
 
 Other failures follow [Responses and errors](#responses-and-errors).
 
@@ -1927,6 +1954,68 @@ Other failures follow [Responses and errors](#responses-and-errors).
 - **Authentication**: Bearer PAT from `TESTDINO_PAT`
 
 ---
+
+---
+
+## run_selected_tests
+
+**Purpose**: Start a new GitHub Actions run of tests the user picks, on a branch.
+
+### Description
+
+Write; costs CI minutes, so never confirm on your own. The same as **Run tests** on the Test Runs page. Pick tests by `pw_test_id` (from `list_testcase`) in `test_ids`, or whole spec files in `files`.
+
+Always two calls:
+
+1. **Preview** (no `confirm_token`): starts nothing. Returns what would run (tests found, spec files, any missing on the branch, the workflow) and a `confirm_token`. Show it to the user and wait for their yes.
+2. **Start**: call again with the same arguments and the `confirm_token`, within 30 minutes. Any other change answers `CONFIRM_TOKEN_INVALID`. A retry with the same token never starts a second run; to run the same tests again later, get a new preview.
+
+`branch` has no default: ask the user. It is trimmed before it is checked. A spec path is relative to the Playwright `rootDir`: an absolute path or a `..` segment is refused. To re-run a finished run's failures, use `rerun_test` instead.
+
+The package waits up to 30 seconds for the start. If that times out, the result is `502 UPSTREAM_ERROR` whose message says the run may already have started: check `list_testruns` or the repository's GitHub Actions before calling again.
+
+### Parameters
+
+| Parameter       | Type     | Required | Allowed values                                           | Description                                                                                                                            |
+| --------------- | -------- | -------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `projectId`     | string   | yes      | min length `1`                                           | Project ID (e.g. project\_<id>)                                                                                                        |
+| `test_ids`      | string[] | no       | max items `10000`; each matches `^[A-Za-z0-9_-]{1,128}$` | Tests to run, by their pw_test_id (from list_testcase). Each runs in every browser it has run in, unless `projects` narrows it         |
+| `files`         | string[] | no       | max items `500`; each max length `1024`                  | Whole spec files to run, relative to the Playwright rootDir (e.g. tests/login.spec.ts)                                                 |
+| `projects`      | string[] | no       | max items `50`; each max length `256`                    | Playwright projects (browsers) to run in; omit for all of them                                                                         |
+| `branch`        | string   | yes      | min length `1`; max length `255`                         | Branch to run on. Ask the user; there is no default                                                                                    |
+| `workflow`      | string   | no       |                                                          | Workflow path, file name or name. Optional when exactly one workflow accepts a test selection                                          |
+| `on_missing`    | string   | no       | one of `skip`, `fail`                                    | A picked test not found on the branch: skip it (default) or fail the run                                                               |
+| `confirm_token` | string   | no       | matches `^[A-Za-z0-9_-]{1,128}$`                         | Leave out to get the preview. After the user says yes, send the preview's confirm_token with the same other arguments to start the run |
+
+### Example Usage
+
+```json
+{
+  "name": "run_selected_tests",
+  "arguments": {
+    "projectId": "project_0000000000000000000a0001",
+    "branch": "main",
+    "files": ["tests/login.spec.ts"]
+  }
+}
+```
+
+### Response Format
+
+The preview: the tests and files that would run, any missing on the branch, the workflow, and `confirm_token`. The start: the dispatched run.
+
+### Error Handling
+
+- **`Input validation error`** before any request: a missing required argument, or a value of the wrong type or outside its limits.
+- **`CONFIRM_TOKEN_INVALID`**: the token is expired, or an argument changed since the preview.
+- **`RATE_LIMIT_EXCEEDED`**: the token started its hourly limit of runs for the project; `retryAfterSeconds` says when to try again.
+
+Other failures follow [Responses and errors](#responses-and-errors).
+
+### Technical Details
+
+- **Route**: `POST /api/mcp/:projectId/run-selected-tests`
+- **Authentication**: Bearer PAT from `TESTDINO_PAT`
 
 ---
 
@@ -2749,6 +2838,8 @@ Put only the fields you want to change inside `updates`; everything else stays a
 
 - **`steps` is a full replacement.** Passing `steps` overwrites all existing steps. Call `get_manual_test_case` first and send the complete new list.
 - **Automated-test links are not set here.** Use `link_automated_test`, `bulk_link_automated_tests` and `unlink_automated_test`; `updates.linkedTests` is refused.
+- **Test data is not changed here.** `updates.variables` and `updates.datasets` are refused; use `edit_manual_test_case_data`.
+- **Move** the case to another suite with `updates.suiteId` (from `list_manual_test_suites`).
 
 #### The `updates` object
 
@@ -2765,6 +2856,8 @@ Put only the fields you want to change inside `updates`; everything else stays a
 | `customFields`                                                          | Values keyed by custom field name                                                                                                             |
 | `comments`                                                              | Array of comment strings; each is appended as a new comment authored by the PAT owner. At most 20 comments per case.                          |
 | `issues`                                                                | Array of ticket keys to link, for example `["PROJ-123", "ENG-9"]`; see below                                                                  |
+| `removeIssues`                                                          | Array of ticket keys (or `{ provider, displayId }` objects) to unlink; a key that is not linked is ignored                                    |
+| `suiteId`                                                               | Move the case to this suite                                                                                                                   |
 
 **Issues.** Every key is looked up in the project's connected trackers (Jira and/or Linear) and must resolve in exactly one. Nothing is written unless all keys resolve. A key that exists in both trackers must be sent as `{ "provider": "jira" | "linear", "displayId": "KEY" }` instead of a bare string. A key already linked to the case is skipped.
 
@@ -2903,6 +2996,334 @@ Other failures follow [Responses and errors](#responses-and-errors).
 - **Authentication**: Bearer PAT from `TESTDINO_PAT`
 
 ---
+
+---
+
+## edit_manual_test_case_data
+
+**Purpose**: Change the test data (variables and datasets) of a manual test case, one change per call.
+
+### Description
+
+Write, marked destructive. Requires write permission. Call `get_manual_test_case` first: `variableId` and `datasetId` come from its `variables[].id` and `datasets[].id`.
+
+`operation` picks the change:
+
+- `add_variable` (`name`)
+- `rename_variable` (`variableId`, `name`): every `{{oldName}}` in the steps is rewritten
+- `remove_variable` (`variableId`): refused with `422` while a step still uses `{{name}}`; edit the steps first
+- `add_dataset` (`name`?, `values`?)
+- `update_dataset` (`datasetId`, `name`?, `values`?): values are merged, so send only the ones that change
+- `remove_dataset` (`datasetId`)
+- `reorder_datasets` (`order`: every dataset id, in the new order)
+
+`values` is keyed by variable name (a variable id is accepted too); an unknown key is refused. A dataset name is unique in the case, compared without case. Limits: 20 variables and 50 datasets per case.
+
+### Parameters
+
+| Parameter    | Type     | Required | Allowed values                                                                                                                     | Description                                                                                                 |
+| ------------ | -------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `projectId`  | string   | yes      |                                                                                                                                    | Project ID                                                                                                  |
+| `caseId`     | string   | yes      |                                                                                                                                    | Internal \_id or "TC-123" style ID                                                                          |
+| `operation`  | string   | yes      | one of `add_variable`, `rename_variable`, `remove_variable`, `add_dataset`, `update_dataset`, `remove_dataset`, `reorder_datasets` |                                                                                                             |
+| `variableId` | string   | no       | min length `1`; max length `80`                                                                                                    | variables[].id                                                                                              |
+| `datasetId`  | string   | no       | min length `1`; max length `80`                                                                                                    | datasets[].id                                                                                               |
+| `name`       | string   | no       | min length `1`; max length `100`                                                                                                   | Variable name (letters, digits, underscores; max 50) or dataset name (max 100); both are unique in the case |
+| `values`     | object   | no       |                                                                                                                                    | Dataset values keyed by variable name                                                                       |
+| `order`      | string[] | no       | max items `50`; each max length `80`                                                                                               | Dataset ids                                                                                                 |
+
+### Example Usage
+
+```json
+{
+  "name": "edit_manual_test_case_data",
+  "arguments": {
+    "projectId": "project_0000000000000000000a0001",
+    "caseId": "TC-12",
+    "operation": "add_variable",
+    "name": "username"
+  }
+}
+```
+
+### Response Format
+
+`{ success, message, data }` from test case management. `message` is `"Test data updated successfully"`; `data` carries the case's test data after the change.
+
+### Error Handling
+
+- **`Input validation error`** before any request: a missing required argument, or a value of the wrong type or outside its limits.
+- **`409`**: a dataset name another dataset in the case already has.
+- **`422`**: removing a variable a step still uses.
+
+Other failures follow [Responses and errors](#responses-and-errors).
+
+### Technical Details
+
+- **Route**: `POST /api/mcp/manual-tests/:projectId/test-cases/:caseId/test-data`
+- **Authentication**: Bearer PAT from `TESTDINO_PAT`
+
+---
+
+## copy_manual_test_case
+
+**Purpose**: Copy a manual test case into the same suite.
+
+### Description
+
+Write (creates a case; not destructive). Requires write permission.
+
+The copy gets a new `TC-` id and the title with ` (copy)` added, and carries the description, steps, properties, tags and custom fields. It does not carry test data, attachments, comments, history, linked issues or links to automated tests. To put the copy in another suite, follow with `update_manual_test_case` and `updates.suiteId`.
+
+### Parameters
+
+| Parameter   | Type   | Required | Allowed values | Description                        |
+| ----------- | ------ | -------- | -------------- | ---------------------------------- |
+| `projectId` | string | yes      |                | Project ID                         |
+| `caseId`    | string | yes      |                | Internal \_id or "TC-123" style ID |
+
+### Example Usage
+
+```json
+{
+  "name": "copy_manual_test_case",
+  "arguments": {
+    "projectId": "project_0000000000000000000a0001",
+    "caseId": "TC-12"
+  }
+}
+```
+
+### Response Format
+
+`{ success, message, data }` from test case management. The answer carries the new case and its `TC-` id.
+
+### Error Handling
+
+- **`Input validation error`** before any request: a missing required argument, or a value of the wrong type or outside its limits.
+- **`403`**: the plan's test case limit is reached; the copy counts toward it.
+- **`404`**: no case with that id in the project.
+
+Other failures follow [Responses and errors](#responses-and-errors).
+
+### Technical Details
+
+- **Route**: `POST /api/mcp/manual-tests/:projectId/test-cases/:caseId/copy`
+- **Authentication**: Bearer PAT from `TESTDINO_PAT`
+
+---
+
+## reorder_manual_test_cases
+
+**Purpose**: Set the position of manual test cases inside their suite.
+
+### Description
+
+Write, marked destructive. Requires write permission.
+
+`caseOrders` lists `{ caseId, order }` pairs. `caseId` is the internal `_id` from `list_manual_test_cases` (not the `TC-123` key); `order` is a whole number from 0, lowest first. Send every case of the suite for a predictable order: a case left out keeps its old number. Ids not in the project are skipped, so check `updated` in the answer.
+
+### Parameters
+
+| Parameter    | Type     | Required | Allowed values                  | Description |
+| ------------ | -------- | -------- | ------------------------------- | ----------- |
+| `projectId`  | string   | yes      |                                 | Project ID  |
+| `caseOrders` | object[] | yes      | min items `1`; max items `1000` |             |
+
+### Example Usage
+
+```json
+{
+  "name": "reorder_manual_test_cases",
+  "arguments": {
+    "projectId": "project_0000000000000000000a0001",
+    "caseOrders": [
+      {
+        "caseId": "tcm_tc_0000000000000000000b0011",
+        "order": 0
+      },
+      {
+        "caseId": "tcm_tc_0000000000000000000b0012",
+        "order": 1
+      }
+    ]
+  }
+}
+```
+
+### Response Format
+
+`{ success, message, data }` from test case management. The answer's `updated` is the number of cases moved; ids not in the project are skipped.
+
+### Error Handling
+
+- **`Input validation error`** before any request: a missing required argument, or a value of the wrong type or outside its limits.
+
+Other failures follow [Responses and errors](#responses-and-errors).
+
+### Technical Details
+
+- **Route**: `POST /api/mcp/manual-tests/:projectId/test-cases/reorder`
+- **Authentication**: Bearer PAT from `TESTDINO_PAT`
+
+---
+
+## bulk_update_manual_test_cases
+
+**Purpose**: Move many manual test cases to another suite and/or change their tags in one call.
+
+### Description
+
+Write, marked destructive. Requires write permission. Up to 1000 cases per call.
+
+- `caseIds` are internal `_id`s from `list_manual_test_cases` (not `TC-123` keys).
+- `suiteId` moves every case to that suite.
+- `tags` with `tagsMode`: `"add"` appends, `"remove"` takes those tags off, `"replace"` (the default) overwrites the whole tag list. Confirm with the user before a replace. An empty `tags` list is refused.
+
+Other fields are changed one case at a time with `update_manual_test_case`.
+
+### Parameters
+
+| Parameter   | Type     | Required | Allowed values                                        | Description                  |
+| ----------- | -------- | -------- | ----------------------------------------------------- | ---------------------------- |
+| `projectId` | string   | yes      |                                                       | Project ID                   |
+| `caseIds`   | string[] | yes      | min items `1`; max items `1000`; each max length `80` |                              |
+| `suiteId`   | string   | no       | min length `1`; max length `128`                      | Move the cases to this suite |
+| `tags`      | string[] | no       | min items `1`; max items `50`; each max length `50`   |                              |
+| `tagsMode`  | string   | no       | one of `add`, `remove`, `replace`                     |                              |
+
+### Example Usage
+
+```json
+{
+  "name": "bulk_update_manual_test_cases",
+  "arguments": {
+    "projectId": "project_0000000000000000000a0001",
+    "caseIds": [
+      "tcm_tc_0000000000000000000b0011",
+      "tcm_tc_0000000000000000000b0012"
+    ],
+    "tags": ["smoke"],
+    "tagsMode": "add"
+  }
+}
+```
+
+### Response Format
+
+`{ success, message, data }` from test case management. The answer reports `updated` and `failed` (ids not found in the project).
+
+### Error Handling
+
+- **`Input validation error`** before any request: a missing required argument, or a value of the wrong type or outside its limits.
+- **`400`**: an empty `tags` list.
+
+Other failures follow [Responses and errors](#responses-and-errors).
+
+### Technical Details
+
+- **Route**: `POST /api/mcp/manual-tests/:projectId/test-cases/bulk-update`
+- **Authentication**: Bearer PAT from `TESTDINO_PAT`
+
+---
+
+## restore_manual_test_case_version
+
+**Purpose**: Put a manual test case back to an earlier version.
+
+### Description
+
+Write, marked destructive. Requires write permission. Confirm the version with the user first.
+
+`versionNumber` comes from the version history `get_manual_test_case` returns. The restore overwrites the current content and is itself saved as a new version, so it can be undone by restoring the version before it. `reason` shows in the version history; an empty one is not sent.
+
+### Parameters
+
+| Parameter       | Type    | Required | Allowed values    | Description                        |
+| --------------- | ------- | -------- | ----------------- | ---------------------------------- |
+| `projectId`     | string  | yes      |                   | Project ID                         |
+| `caseId`        | string  | yes      |                   | Internal \_id or "TC-123" style ID |
+| `versionNumber` | integer | yes      | min `1`           |                                    |
+| `reason`        | string  | no       | max length `1000` | Shown in the version history       |
+
+### Example Usage
+
+```json
+{
+  "name": "restore_manual_test_case_version",
+  "arguments": {
+    "projectId": "project_0000000000000000000a0001",
+    "caseId": "TC-12",
+    "versionNumber": 3,
+    "reason": "Undo the step rewrite"
+  }
+}
+```
+
+### Response Format
+
+`{ success, message, data }` from test case management.
+
+### Error Handling
+
+- **`Input validation error`** before any request: a missing required argument, or a value of the wrong type or outside its limits.
+- **`404`**: the version does not exist; old versions are removed after the plan's retention period.
+
+Other failures follow [Responses and errors](#responses-and-errors).
+
+### Technical Details
+
+- **Route**: `POST /api/mcp/manual-tests/:projectId/test-cases/:caseId/versions/:versionNumber/restore`
+- **Authentication**: Bearer PAT from `TESTDINO_PAT`
+
+---
+
+## update_manual_test_case_comment
+
+**Purpose**: Change the text of a comment on a manual test case.
+
+### Description
+
+Write, marked destructive. Only the comment's author can edit it, so this works for comments the token owner wrote. `commentId` is `comments[]._id` from `get_manual_test_case`. To add a comment, use `update_manual_test_case` with `updates.comments`.
+
+### Parameters
+
+| Parameter   | Type   | Required | Allowed values                     | Description                        |
+| ----------- | ------ | -------- | ---------------------------------- | ---------------------------------- |
+| `projectId` | string | yes      |                                    | Project ID                         |
+| `caseId`    | string | yes      |                                    | Internal \_id or "TC-123" style ID |
+| `commentId` | string | yes      | min length `1`; max length `80`    | comments[].\_id                    |
+| `body`      | string | yes      | min length `1`; max length `20000` | New comment text                   |
+
+### Example Usage
+
+```json
+{
+  "name": "update_manual_test_case_comment",
+  "arguments": {
+    "projectId": "project_0000000000000000000a0001",
+    "caseId": "TC-12",
+    "commentId": "00000000000000000000c0de",
+    "body": "Checked again on staging: still fails."
+  }
+}
+```
+
+### Response Format
+
+`{ success, message, data }` from test case management.
+
+### Error Handling
+
+- **`Input validation error`** before any request: a missing required argument, or a value of the wrong type or outside its limits.
+- **`403`**: the comment was written by someone else.
+
+Other failures follow [Responses and errors](#responses-and-errors).
+
+### Technical Details
+
+- **Route**: `PATCH /api/mcp/manual-tests/:projectId/test-cases/:caseId/comments/:commentId`
+- **Authentication**: Bearer PAT from `TESTDINO_PAT`
 
 ---
 
@@ -3098,6 +3519,58 @@ Other failures follow [Responses and errors](#responses-and-errors).
 - **Authentication**: Bearer PAT from `TESTDINO_PAT`
 
 ---
+
+---
+
+## update_manual_test_suite
+
+**Purpose**: Rename a test suite, change its description, or move it under another suite.
+
+### Description
+
+Write, marked destructive. Requires write permission. Send only the fields to change.
+
+`parentSuiteId` moves the suite: a suite id from `list_manual_test_suites`, or `null` for the top level. The suite keeps its test cases and child suites.
+
+### Parameters
+
+| Parameter       | Type           | Required | Allowed values                   | Description                             |
+| --------------- | -------------- | -------- | -------------------------------- | --------------------------------------- |
+| `projectId`     | string         | yes      |                                  | Project ID                              |
+| `suiteId`       | string         | yes      |                                  | Suite \_id from list_manual_test_suites |
+| `name`          | string         | no       | min length `1`; max length `500` |                                         |
+| `description`   | string         | no       | max length `2000`                |                                         |
+| `parentSuiteId` | string \| null | no       | min length `1`                   | New parent; null = top level            |
+
+### Example Usage
+
+```json
+{
+  "name": "update_manual_test_suite",
+  "arguments": {
+    "projectId": "project_0000000000000000000a0001",
+    "suiteId": "tcm_suite_0000000000000000000b000f",
+    "name": "Checkout"
+  }
+}
+```
+
+### Response Format
+
+`{ success, message, data }` from test case management. `message` is `"Manual test suite updated successfully"`; `data` is the suite.
+
+### Error Handling
+
+- **`Input validation error`** before any request: a missing required argument, or a value of the wrong type or outside its limits.
+- **`409`**: another suite in the project already has the name.
+- **`400`**: the move would put a suite inside itself or nest deeper than 6 levels.
+
+Other failures follow [Responses and errors](#responses-and-errors).
+
+### Technical Details
+
+- **Route**: `PATCH /api/mcp/manual-tests/:projectId/test-suites/:suiteId`
+- **Authentication**: Bearer PAT from `TESTDINO_PAT`
 
 ---
 
@@ -3491,7 +3964,7 @@ Other failures follow [Responses and errors](#responses-and-errors).
 
 ## list_releases
 
-**Purpose**: Browse the releases (milestones) in a project.
+**Purpose**: Browse the manual-testing releases in a project; "milestone" means the same thing.
 
 ### Description
 
@@ -4176,29 +4649,29 @@ Other failures follow [Responses and errors](#responses-and-errors).
 
 ### Description
 
-Only `name` is required. `selectionMode` decides which cases the run includes: `"all"` (default, every case in the project) or `"selected"` (scope with `testCaseIds`, `suiteIds`, and `includeUnsorted` for cases with no suite). `releaseId` attaches the run to a release. `state` defaults to `"new"` and accepts the canonical (`"in_progress"`) or display (`"In Progress"`) form. `note` accepts rich HTML; `forecast` is a number. `tags` must be a JSON array of strings (`["smoke","regression"]`), not the comma-separated form `list_manual_runs` takes as a filter. Requires write permission. Writes data; not marked destructive.
+Only `name` is required. `selectionMode` decides which cases the run includes: `"all"` (default, every case in the project except deprecated ones) or `"selected"` (scope with `testCaseIds`, `suiteIds`, and `includeUnsorted` for cases with no suite; deprecated cases you list, or that sit in the suites you list, are included). `releaseId` attaches the run to a release. `state` defaults to `"new"` and accepts the canonical (`"in_progress"`) or display (`"In Progress"`) form. `note` accepts rich HTML; `forecast` is a number. `tags` must be a JSON array of strings (`["smoke","regression"]`), not the comma-separated form `list_manual_runs` takes as a filter. Requires write permission. Writes data; not marked destructive.
 
 **Attachments.** Files cannot be added over MCP: a non-empty `attachments` is refused with `400` ("Add attachments after the run is created.") and nothing is created. Add files in the TestDino UI.
 
 ### Parameters
 
-| Parameter         | Type     | Required | Allowed values           | Description                                                                                                                                                                  |
-| ----------------- | -------- | -------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `projectId`       | string   | yes      |                          | Project ID                                                                                                                                                                   |
-| `name`            | string   | yes      |                          | Run name                                                                                                                                                                     |
-| `note`            | string   | no       |                          | Rich HTML note                                                                                                                                                               |
-| `environment`     | string   | no       |                          | Environment label, e.g. "Staging"                                                                                                                                            |
-| `releaseId`       | string   | no       |                          | Attach run to this release                                                                                                                                                   |
-| `state`           | string   | no       |                          | Workflow state (default "new"). Either canonical ("in_progress") or display ("In Progress") form — server normalizes to lowercase+underscored so UI colors render correctly. |
-| `selectionMode`   | string   | no       | one of `all`, `selected` | Default "all"                                                                                                                                                                |
-| `testCaseIds`     | string[] | no       |                          | Case IDs to include when selectionMode="selected"                                                                                                                            |
-| `suiteIds`        | string[] | no       |                          | Suite IDs whose cases are included when selectionMode="selected"                                                                                                             |
-| `includeUnsorted` | boolean  | no       |                          | Also include cases with no suite when selectionMode="selected"                                                                                                               |
-| `forecast`        | number   | no       |                          | Numeric forecast/target for the run (model stores this as a number).                                                                                                         |
-| `tags`            | string[] | no       |                          | Array of tag strings, e.g. ["smoke","regression"]. NOT a comma-separated string.                                                                                             |
-| `linkedIssues`    | object[] | no       |                          | Array of linked-issue objects (use the same shape returned by list_manual_runs).                                                                                             |
-| `attachments`     | any      | no       |                          | Not supported over MCP: any value is refused with a 400. Tell the user to upload files in the TestDino UI.                                                                   |
-| `links`           | object[] | no       |                          | Array of link objects.                                                                                                                                                       |
+| Parameter         | Type     | Required | Allowed values             | Description                                                                                                                                                                  |
+| ----------------- | -------- | -------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `projectId`       | string   | yes      |                            | Project ID                                                                                                                                                                   |
+| `name`            | string   | yes      |                            | Run name                                                                                                                                                                     |
+| `note`            | string   | no       |                            | Rich HTML note                                                                                                                                                               |
+| `environment`     | string   | no       |                            | Environment label, e.g. "Staging"                                                                                                                                            |
+| `releaseId`       | string   | no       |                            | Attach run to this release                                                                                                                                                   |
+| `state`           | string   | no       |                            | Workflow state (default "new"). Either canonical ("in_progress") or display ("In Progress") form — server normalizes to lowercase+underscored so UI colors render correctly. |
+| `selectionMode`   | string   | no       | one of `all`, `selected`   | Default "all"                                                                                                                                                                |
+| `testCaseIds`     | string[] | no       |                            | Case IDs to include when selectionMode="selected"                                                                                                                            |
+| `suiteIds`        | string[] | no       |                            | Suite IDs whose cases are included when selectionMode="selected"                                                                                                             |
+| `includeUnsorted` | boolean  | no       |                            | Also include cases with no suite when selectionMode="selected"                                                                                                               |
+| `forecast`        | number   | no       |                            | Numeric forecast/target for the run (model stores this as a number).                                                                                                         |
+| `tags`            | string[] | no       |                            | Array of tag strings, e.g. ["smoke","regression"]. NOT a comma-separated string.                                                                                             |
+| `linkedIssues`    | object[] | no       |                            | Array of linked-issue objects (use the same shape returned by list_manual_runs).                                                                                             |
+| `attachments`     | array    | no       | each a string or an object | Not supported over MCP: leave it out, any value is refused. Tell the user to upload files in the TestDino UI.                                                                |
+| `links`           | object[] | no       |                            | Array of link objects.                                                                                                                                                       |
 
 ### Example Usage
 
@@ -4758,21 +5231,21 @@ Only `name` is required. `mission` is the charter, in rich HTML. `assigneeUserId
 
 ### Parameters
 
-| Parameter        | Type     | Required | Allowed values | Description                                                                                                                                                                    |
-| ---------------- | -------- | -------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `projectId`      | string   | yes      |                | Project ID                                                                                                                                                                     |
-| `name`           | string   | yes      |                | Session name                                                                                                                                                                   |
-| `mission`        | string   | no       |                | Rich HTML mission/charter                                                                                                                                                      |
-| `sessionType`    | string   | no       |                | Free-text type, e.g. "Exploratory", "Regression"                                                                                                                               |
-| `config`         | string   | no       |                |                                                                                                                                                                                |
-| `environment`    | string   | no       |                |                                                                                                                                                                                |
-| `releaseId`      | string   | no       |                | Attach session to this release                                                                                                                                                 |
-| `assigneeUserId` | string   | no       |                | User \_id ("user_abc...") OR email address — both accepted. Email is looked up server-side.                                                                                    |
-| `state`          | string   | no       |                | Workflow state (default "new"). Either canonical ("under_review") or display ("Under review") form — server normalizes to lowercase+underscored so UI colors render correctly. |
-| `estimate`       | integer  | no       | min `0`        | Estimate in minutes                                                                                                                                                            |
-| `tags`           | string[] | no       |                | Array of tag strings, e.g. ["exploratory","auth"]. NOT a comma-separated string.                                                                                               |
-| `linkedIssues`   | object[] | no       |                | Array of linked-issue objects (same shape as list_sessions returns).                                                                                                           |
-| `attachments`    | any      | no       |                | Not supported over MCP: any value is refused with a 400. Tell the user to upload files in the TestDino UI.                                                                     |
+| Parameter        | Type     | Required | Allowed values             | Description                                                                                                                                                                    |
+| ---------------- | -------- | -------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `projectId`      | string   | yes      |                            | Project ID                                                                                                                                                                     |
+| `name`           | string   | yes      |                            | Session name                                                                                                                                                                   |
+| `mission`        | string   | no       |                            | Rich HTML mission/charter                                                                                                                                                      |
+| `sessionType`    | string   | no       |                            | Free-text type, e.g. "Exploratory", "Regression"                                                                                                                               |
+| `config`         | string   | no       |                            |                                                                                                                                                                                |
+| `environment`    | string   | no       |                            |                                                                                                                                                                                |
+| `releaseId`      | string   | no       |                            | Attach session to this release                                                                                                                                                 |
+| `assigneeUserId` | string   | no       |                            | User \_id ("user_abc...") OR email address — both accepted. Email is looked up server-side.                                                                                    |
+| `state`          | string   | no       |                            | Workflow state (default "new"). Either canonical ("under_review") or display ("Under review") form — server normalizes to lowercase+underscored so UI colors render correctly. |
+| `estimate`       | integer  | no       | min `0`                    | Estimate in minutes                                                                                                                                                            |
+| `tags`           | string[] | no       |                            | Array of tag strings, e.g. ["exploratory","auth"]. NOT a comma-separated string.                                                                                               |
+| `linkedIssues`   | object[] | no       |                            | Array of linked-issue objects (same shape as list_sessions returns).                                                                                                           |
+| `attachments`    | array    | no       | each a string or an object | Not supported over MCP: leave it out, any value is refused. Tell the user to upload files in the TestDino UI.                                                                  |
 
 ### Example Usage
 
@@ -6645,6 +7118,360 @@ Other failures follow [Responses and errors](#responses-and-errors).
 ### Technical Details
 
 - **Routes**: `GET /api/mcp/projects/{projectId}/pull-requests?status=&limit=` and `GET /api/mcp/projects/{projectId}/pull-requests/{pr_id}`
+- **Authentication**: Bearer PAT from `TESTDINO_PAT`
+
+---
+
+## list_readiness_releases
+
+**Purpose**: List a project's Release Readiness releases, newest first.
+
+### Description
+
+Read-only. Release Readiness releases are builds of automated test runs on a branch, each judged ready to ship or not. They are not the manual-testing releases (also called milestones) of `list_releases`. At most 200 releases, newest first.
+
+Each release carries a summary of its report in `snapshot`: verdict, headline, score, failing critical tests and pass rate. Verdicts, with the names the dashboard shows: `safe_to_ship` = Ready, `ship_with_conditions` = Needs attention, `do_not_ship` = Blocked, `waiting` = Not enough data. A release whose `snapshot` is `null` has no report yet (`readinessNote` says so): never read it as a score of 0. Use `get_readiness_release` for the full report.
+
+### Parameters
+
+| Parameter     | Type   | Required | Allowed values                                                          | Description                                                                   |
+| ------------- | ------ | -------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `projectId`   | string | yes      |                                                                         | Project ID (e.g. project\_<id>)                                               |
+| `status`      | string | no       | one of `open`, `shipped`, `all`                                         | "open" (Active, the default), "shipped" (Closed) or "all"                     |
+| `verdict`     | string | no       | one of `waiting`, `do_not_ship`, `ship_with_conditions`, `safe_to_ship` | Only releases with this verdict; a release with no report counts as "waiting" |
+| `branch`      | string | no       | max length `255`                                                        | Exact release branch                                                          |
+| `environment` | string | no       | max length `64`                                                         | Exact environment label                                                       |
+| `search`      | string | no       | max length `100`                                                        | Part of the release name or branch                                            |
+| `run_id`      | string | no       | max length `128`                                                        | Only releases whose report includes this run                                  |
+
+### Example Usage
+
+```json
+{
+  "name": "list_readiness_releases",
+  "arguments": {
+    "projectId": "project_0000000000000000000a0001",
+    "status": "open"
+  }
+}
+```
+
+### Response Format
+
+`{ releases: [...] }`. Each release: `id`, `name`, `branch`, `environment`, `status` (`open` or `shipped`), ship details (`shippedAt`, `shippedBy`, `shipNote`), `createdAt`, `updatedAt`, and `snapshot`: `state`, `verdict`, `headline`, `score`, `criticalFailed`, `passRate`, `incomplete`, `runId`, `runStartTime`, `computedAt`.
+
+### Error Handling
+
+- **`Input validation error`** before any request: a missing required argument, or a value of the wrong type or outside its limits.
+
+Other failures follow [Responses and errors](#responses-and-errors).
+
+### Technical Details
+
+- **Route**: `GET /api/mcp/readiness/:projectId/releases`
+- **Authentication**: Bearer PAT from `TESTDINO_PAT`
+
+---
+
+## get_readiness_release
+
+**Purpose**: Answer "can we ship this release?" in one call: the release, its full readiness report and the runs it judges.
+
+### Description
+
+Read-only.
+
+- `snapshot.checks` lists the four readiness rules in order; the first that fails sets the verdict, and its `detail` says why.
+- `snapshot.failures` lists at most 100 failing tests, critical first; `snapshot.failuresTotal` is the real count.
+- `score` is 0–100, capped by the verdict, and `null` while the report is waiting. `incomplete` or `partial` true means the newest run did not cover the whole suite.
+- `runs` are oldest first; a run with `excludedAt` set is kept out of the report.
+- `criticalTests` lists up to 200 critical tests (failing first), each with its `logicalKey` and why it is critical (`sources`); `truncated` true means more exist. `snapshot.critical.total` is the real count.
+
+A `null` snapshot means no report yet: never read it as a score of 0.
+
+### Parameters
+
+| Parameter    | Type   | Required | Allowed values  | Description                                       |
+| ------------ | ------ | -------- | --------------- | ------------------------------------------------- |
+| `projectId`  | string | yes      |                 | Project ID (e.g. project\_<id>)                   |
+| `release_id` | string | yes      | max length `64` | Release id, as list_readiness_releases returns it |
+
+### Example Usage
+
+```json
+{
+  "name": "get_readiness_release",
+  "arguments": {
+    "projectId": "project_0000000000000000000a0001",
+    "release_id": "00000000-0000-4000-8000-00000000000a"
+  }
+}
+```
+
+### Response Format
+
+The release (as in `list_readiness_releases`) plus:
+
+- `snapshot`: `state`, `verdict`, `headline`, `score`, `scoreBreakdown[]`, `checks[]` (`label`, `result`, `detail`), `counts` (`total`, `passed`, `failed`, `flaky`, `skipped`, `fixme`, `unfinished`), `critical` (`total`, `failed`), `failures[]`, `failuresTotal`, `runsCount`, the newest run (`runId`, `runCounter`, `runStartTime`, `commitSha`), `incomplete`, `partial`.
+- `runs[]`: `runId`, `counter`, `startTime`, `status`, `commitSha`, `commitMessage`, `author`, `counts`, `excludedAt`, `excludedBy`.
+- `criticalTests`: `items`, `total`, `counts`, `truncated`.
+
+### Error Handling
+
+- **`Input validation error`** before any request: a missing required argument, or a value of the wrong type or outside its limits.
+- **`404`**: no release with that id in the project.
+
+Other failures follow [Responses and errors](#responses-and-errors).
+
+### Technical Details
+
+- **Route**: `GET /api/mcp/readiness/:projectId/releases/:releaseId`
+- **Authentication**: Bearer PAT from `TESTDINO_PAT`
+
+---
+
+## search_readiness_tests
+
+**Purpose**: Find tests in a release's newest report that are not critical yet.
+
+### Description
+
+Read-only. Failing tests come first; at most 50. Each carries its `logicalKey`, which `set_readiness_critical` takes. `get_readiness_release`'s `criticalTests` already lists the critical ones.
+
+### Parameters
+
+| Parameter    | Type    | Required | Allowed values                   | Description                                                                |
+| ------------ | ------- | -------- | -------------------------------- | -------------------------------------------------------------------------- |
+| `projectId`  | string  | yes      |                                  | Project ID (e.g. project\_<id>)                                            |
+| `release_id` | string  | yes      | max length `64`                  | Release id, as list_readiness_releases returns it                          |
+| `search`     | string  | no       | min length `2`; max length `100` | Part of the test title or file; omit to list the first ones, failing first |
+| `limit`      | integer | no       | min `1`; max `50`                | At most this many tests (default 20)                                       |
+
+### Example Usage
+
+```json
+{
+  "name": "search_readiness_tests",
+  "arguments": {
+    "projectId": "project_0000000000000000000a0001",
+    "release_id": "00000000-0000-4000-8000-00000000000a",
+    "search": "login",
+    "limit": 10
+  }
+}
+```
+
+### Response Format
+
+`{ candidates: [...] }`. Each: `logicalKey`, `title`, `file`, `failed`, `removed`, `restorable`.
+
+### Error Handling
+
+- **`Input validation error`** before any request: a missing required argument, or a value of the wrong type or outside its limits.
+
+Other failures follow [Responses and errors](#responses-and-errors).
+
+### Technical Details
+
+- **Route**: `GET /api/mcp/readiness/:projectId/releases/:releaseId/tests`
+- **Authentication**: Bearer PAT from `TESTDINO_PAT`
+
+---
+
+## set_readiness_critical
+
+**Purpose**: Mark a test critical for Release Readiness, not critical, or hand it back to automatic detection.
+
+### Description
+
+Write, marked destructive. Call it only when the user asks. Owners, admins and members only.
+
+`critical: true` marks the test critical, `false` not critical, `null` hands it back to automatic detection by tags, folders, Test Controls and AI. It applies to every release of the project, and their reports are rebuilt: one failing critical test makes a release Blocked. Repeating the same choice changes nothing.
+
+Not the same as `set_test_critical` (Test Controls). A test that is critical in Test Controls cannot be un-marked here.
+
+### Parameters
+
+| Parameter     | Type            | Required | Allowed values                   | Description                                                                            |
+| ------------- | --------------- | -------- | -------------------------------- | -------------------------------------------------------------------------------------- |
+| `projectId`   | string          | yes      |                                  | Project ID (e.g. project\_<id>)                                                        |
+| `logical_key` | string          | yes      | min length `1`; max length `200` | The test's logicalKey, from get_readiness_release or search_readiness_tests            |
+| `critical`    | boolean \| null | yes      |                                  | true marks it critical, false not critical, null lets automatic detection decide again |
+
+### Example Usage
+
+```json
+{
+  "name": "set_readiness_critical",
+  "arguments": {
+    "projectId": "project_0000000000000000000a0001",
+    "logical_key": "0000000000000000000000000000000000000000000000000000000000000abc",
+    "critical": true
+  }
+}
+```
+
+### Response Format
+
+The test's new critical setting, as the hosted tool returns it.
+
+### Error Handling
+
+- **`Input validation error`** before any request: a missing required argument, or a value of the wrong type or outside its limits.
+- **`TEST_CONTROLS_CRITICAL`**: the test is critical in Test Controls; change it there.
+
+Other failures follow [Responses and errors](#responses-and-errors).
+
+### Technical Details
+
+- **Route**: `PUT /api/mcp/readiness/:projectId/critical/:logicalKey`
+- **Authentication**: Bearer PAT from `TESTDINO_PAT`
+
+---
+
+## exclude_readiness_release_run
+
+**Purpose**: Leave a run out of an open release's readiness report, or put it back.
+
+### Description
+
+Write, marked destructive. Call it only when the user asks. Owners, admins and members only.
+
+`excluded: true` leaves the run out (for example a run cut short by mistake); `false` puts it back. The report is rebuilt, so the verdict can change. Repeating the same choice changes nothing.
+
+### Parameters
+
+| Parameter    | Type    | Required | Allowed values                   | Description                                               |
+| ------------ | ------- | -------- | -------------------------------- | --------------------------------------------------------- |
+| `projectId`  | string  | yes      |                                  | Project ID (e.g. project\_<id>)                           |
+| `release_id` | string  | yes      | max length `64`                  | Release id, as list_readiness_releases returns it         |
+| `run_id`     | string  | yes      | min length `1`; max length `128` | Run id, from the runs get_readiness_release returns       |
+| `excluded`   | boolean | yes      |                                  | true leaves the run out of the report, false puts it back |
+
+### Example Usage
+
+```json
+{
+  "name": "exclude_readiness_release_run",
+  "arguments": {
+    "projectId": "project_0000000000000000000a0001",
+    "release_id": "00000000-0000-4000-8000-00000000000a",
+    "run_id": "test_run_0000000000000000000c0001",
+    "excluded": true
+  }
+}
+```
+
+### Response Format
+
+The run's new exclusion state, as the hosted tool returns it.
+
+### Error Handling
+
+- **`Input validation error`** before any request: a missing required argument, or a value of the wrong type or outside its limits.
+- **A closed release** is refused: reopen it in TestDino first.
+
+Other failures follow [Responses and errors](#responses-and-errors).
+
+### Technical Details
+
+- **Route**: `PUT /api/mcp/readiness/:projectId/releases/:releaseId/runs/:runId/exclusion`
+- **Authentication**: Bearer PAT from `TESTDINO_PAT`
+
+---
+
+## list_defect_types
+
+**Purpose**: List the project's defect types: the labels a team gives failed tests to say why they failed.
+
+### Description
+
+Read-only. Call it before `set_defect_type` to pick the type that fits. Each type has an `id`, a `slug`, a `name` and a `description`; an archived type (`archivedAt` set) can no longer be set.
+
+### Parameters
+
+| Parameter   | Type   | Required | Allowed values | Description                     |
+| ----------- | ------ | -------- | -------------- | ------------------------------- |
+| `projectId` | string | yes      |                | Project ID (e.g. project\_<id>) |
+
+### Example Usage
+
+```json
+{
+  "name": "list_defect_types",
+  "arguments": {
+    "projectId": "project_0000000000000000000a0001"
+  }
+}
+```
+
+### Response Format
+
+`{ defectTypes: [...], maxDefectTypes, activeCount, colors }`. Each type: `id`, `slug`, `name`, `description`, `color`, `sortOrder`, `archivedAt`, `usageCount`, `createdAt`, `updatedAt`.
+
+### Error Handling
+
+- **`Input validation error`** before any request: a missing required argument, or a value of the wrong type or outside its limits.
+
+Other failures follow [Responses and errors](#responses-and-errors).
+
+### Technical Details
+
+- **Route**: `GET /api/mcp/defect-types/:projectId`
+- **Authentication**: Bearer PAT from `TESTDINO_PAT`
+
+---
+
+## set_defect_type
+
+**Purpose**: Label why one failed or flaky test failed in one run, or clear the label.
+
+### Description
+
+Write (not destructive). Needs an owner, admin or member role and a plan with defect types.
+
+Pass the type by slug or id from `list_defect_types`; `defect_type: null` clears the label. Get `testrun_id` from `list_testruns` and `testcase_id` (the `pw_test_id`) from `list_testcase` with `by_testrun_id`. The label shows on the run page in TestDino. Changing the type drops the stored note unless you send one; `note: ""` clears it. Clearing a test with no label succeeds.
+
+### Parameters
+
+| Parameter     | Type           | Required | Allowed values                   | Description                                                                       |
+| ------------- | -------------- | -------- | -------------------------------- | --------------------------------------------------------------------------------- |
+| `projectId`   | string         | yes      |                                  | Project ID (e.g. project\_<id>)                                                   |
+| `testrun_id`  | string         | yes      | min length `1`; max length `128` | The run the failed test belongs to                                                |
+| `testcase_id` | string         | yes      | min length `1`; max length `128` | The failed test's Playwright pw_test_id in that run                               |
+| `defect_type` | string \| null | yes      | min length `1`; max length `64`  | Slug or id of an active defect type from list_defect_types; null clears the label |
+| `note`        | string         | no       | max length `2000`                | Why this type, in one or two sentences. "" clears the stored reason               |
+
+### Example Usage
+
+```json
+{
+  "name": "set_defect_type",
+  "arguments": {
+    "projectId": "project_0000000000000000000a0001",
+    "testrun_id": "test_run_0000000000000000000c0001",
+    "testcase_id": "0000000000000000000a-0000000000000000000b",
+    "defect_type": "product-bug",
+    "note": "Checkout total is wrong after a coupon."
+  }
+}
+```
+
+### Response Format
+
+The test's label after the change, as the hosted tool returns it.
+
+### Error Handling
+
+- **`Input validation error`** before any request: a missing required argument, or a value of the wrong type or outside its limits.
+- **`NOT_TRIAGEABLE`**: the test passed.
+- **`NOT_FOUND`**: the test is not in that run.
+
+Other failures follow [Responses and errors](#responses-and-errors).
+
+### Technical Details
+
+- **Route**: `PUT /api/mcp/defect-types/:projectId/runs/:runId/tests/:testId`
 - **Authentication**: Bearer PAT from `TESTDINO_PAT`
 
 ---

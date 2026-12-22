@@ -5,6 +5,7 @@
 import { endpoints } from "../../lib/endpoints.js";
 import { apiRequestJson } from "../../lib/request.js";
 import { getApiKey } from "../../lib/env.js";
+import { hostedTool } from "../../hosted/index.js";
 
 interface ListReleasesArgs {
   projectId: string;
@@ -19,76 +20,7 @@ interface ListReleasesArgs {
   limit?: number;
 }
 
-export const listReleasesTool = {
-  name: "list_releases",
-  title: "List Releases",
-  description:
-    "Browse releases (milestones) for a project. Supports filtering by type, completion status, parent release, and free-text search on name. Pass parentReleaseId to get only the direct children of a release (releases nest up to 3 levels deep). Default page size is 25 (max 200).",
-  inputSchema: {
-    type: "object",
-    properties: {
-      projectId: {
-        type: "string",
-        description: "Project ID",
-      },
-      search: {
-        type: "string",
-        description: "Match by name",
-      },
-      type: {
-        type: "string",
-        description:
-          'Release type. Default options (lowercased on save so the UI badge color matches): "release", "version", "sprint", "iteration", "plan", "cycle", "feature". Display labels ("Sprint", "Iteration", …) are accepted and normalized. Projects can customize this list via Project Settings → Release Types, so other values may be valid for a given project.',
-      },
-      isCompleted: {
-        type: "boolean",
-      },
-      parentReleaseId: {
-        type: "string",
-        description: "Filter to direct children of a release",
-      },
-      status: {
-        type: "string",
-        description: "Release status (project-specific)",
-      },
-      sortBy: {
-        type: "string",
-        enum: ["createdAt", "startDate", "endDate", "name"],
-      },
-      sortOrder: {
-        type: "string",
-        enum: ["asc", "desc"],
-      },
-      page: {
-        type: "integer",
-        minimum: 1,
-      },
-      limit: {
-        type: "integer",
-        minimum: 1,
-        maximum: 200,
-        description: "Default 25",
-      },
-    },
-    required: ["projectId"],
-    additionalProperties: false,
-    $schema: "http://json-schema.org/draft-07/schema#",
-  },
-  annotations: {
-    readOnlyHint: true,
-    destructiveHint: false,
-    openWorldHint: false,
-  },
-  execution: {
-    taskSupport: "forbidden",
-  },
-  _meta: {
-    ui: {
-      resourceUri: "ui://testdino/tool/list_releases/v1",
-    },
-    "ui/resourceUri": "ui://testdino/tool/list_releases/v1",
-  },
-};
+export const listReleasesTool = hostedTool("list_releases");
 
 export async function handleListReleases(args?: ListReleasesArgs) {
   const token = getApiKey(args);

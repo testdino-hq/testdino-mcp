@@ -27,11 +27,13 @@ import {
   applyHostedTransforms,
   compileValidators,
   strictObjectIssues,
+  refineIssues,
   validationErrorResult,
 } from "./lib/validate.js";
 import { FIX_PROMPT_TEXT, PROMPTS } from "./prompts/index.js";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
+import { HOSTED_INSTRUCTIONS } from "./hosted/index.js";
 
 // Import tools
 import {
@@ -161,6 +163,36 @@ import {
   handleGetProjectDetails,
   getPullRequestsTool,
   handleGetPullRequests,
+  copyManualTestCaseTool,
+  handleCopyManualTestCase,
+  reorderManualTestCasesTool,
+  handleReorderManualTestCases,
+  bulkUpdateManualTestCasesTool,
+  handleBulkUpdateManualTestCases,
+  restoreManualTestCaseVersionTool,
+  handleRestoreManualTestCaseVersion,
+  updateManualTestCaseCommentTool,
+  handleUpdateManualTestCaseComment,
+  editManualTestCaseDataTool,
+  handleEditManualTestCaseData,
+  updateManualTestSuiteTool,
+  handleUpdateManualTestSuite,
+  listReadinessReleasesTool,
+  handleListReadinessReleases,
+  getReadinessReleaseTool,
+  handleGetReadinessRelease,
+  searchReadinessTestsTool,
+  handleSearchReadinessTests,
+  setReadinessCriticalTool,
+  handleSetReadinessCritical,
+  excludeReadinessReleaseRunTool,
+  handleExcludeReadinessReleaseRun,
+  listDefectTypesTool,
+  handleListDefectTypes,
+  setDefectTypeTool,
+  handleSetDefectType,
+  runSelectedTestsTool,
+  handleRunSelectedTests,
 } from "./tools/index.js";
 
 // Get the directory of the current module
@@ -212,6 +244,7 @@ const PASSTHROUGH_TOOLS = new Set(["show_audit_report"]);
 function errorResult(name: string, error: unknown): ToolResult {
   let root: unknown = error;
   let unreachable = false;
+  let unreachableMessage = "TestDino could not be reached.";
   for (let e: unknown = error; e instanceof Error; e = e.cause) {
     if (e instanceof ApiError) {
       return toolResultFromCaptured(e.statusCode, e.body);
@@ -222,6 +255,12 @@ function errorResult(name: string, error: unknown): ToolResult {
       e.message.startsWith("API request timed out")
     ) {
       unreachable = true;
+      // A timed-out re-run or run start may have reached CI: keep postRerun's how-to-check sentence.
+      const started = e.message.match(
+        /\. (The .+ may already have started.*)$/s
+      );
+      if (started)
+        unreachableMessage = `TestDino did not answer in time. ${started[1]}`;
     }
     root = e;
   }
@@ -231,7 +270,7 @@ function errorResult(name: string, error: unknown): ToolResult {
       success: false,
       error: {
         code: "UPSTREAM_ERROR",
-        message: "TestDino could not be reached.",
+        message: unreachableMessage,
       },
     });
   }
@@ -259,7 +298,7 @@ export function createServer(): Server {
   const server = new Server(
     {
       name: "@testdino/mcp",
-      version: "2.2.5",
+      version: "2.3.0",
     },
     {
       capabilities: {
@@ -267,6 +306,7 @@ export function createServer(): Server {
         resources: {},
         prompts: {},
       },
+      instructions: HOSTED_INSTRUCTIONS,
     }
   );
 
@@ -288,13 +328,20 @@ export function createServer(): Server {
     getManualTestCaseTool,
     createManualTestCaseTool,
     updateManualTestCaseTool,
+    editManualTestCaseDataTool,
     listManualTestSuitesTool,
     createManualTestSuiteTool,
+    updateManualTestSuiteTool,
     listAutomatedTestsTool,
     getTestCaseLinksTool,
     linkAutomatedTestTool,
     unlinkAutomatedTestTool,
     bulkLinkAutomatedTestsTool,
+    copyManualTestCaseTool,
+    reorderManualTestCasesTool,
+    bulkUpdateManualTestCasesTool,
+    restoreManualTestCaseVersionTool,
+    updateManualTestCaseCommentTool,
     listReleasesTool,
     getReleaseTool,
     createReleaseTool,
@@ -318,6 +365,7 @@ export function createServer(): Server {
     getFlakeVerdictTool,
     getRerunSelectionTool,
     rerunTestTool,
+    runSelectedTestsTool,
     verifyFixTool,
     getDebugEvidenceTool,
     listTestControlsTool,
@@ -332,6 +380,13 @@ export function createServer(): Server {
     getOrgDetailsTool,
     getProjectDetailsTool,
     getPullRequestsTool,
+    listReadinessReleasesTool,
+    getReadinessReleaseTool,
+    searchReadinessTestsTool,
+    setReadinessCriticalTool,
+    excludeReadinessReleaseRunTool,
+    listDefectTypesTool,
+    setDefectTypeTool,
   ];
 
   /**
@@ -548,6 +603,78 @@ export function createServer(): Server {
       return await handleCreateManualTestCase(
         args as Parameters<typeof handleCreateManualTestCase>[0]
       );
+    }
+
+    if (name === "copy_manual_test_case") {
+      return await handleCopyManualTestCase(args as Record<string, unknown>);
+    }
+
+    if (name === "reorder_manual_test_cases") {
+      return await handleReorderManualTestCases(
+        args as Record<string, unknown>
+      );
+    }
+
+    if (name === "bulk_update_manual_test_cases") {
+      return await handleBulkUpdateManualTestCases(
+        args as Record<string, unknown>
+      );
+    }
+
+    if (name === "restore_manual_test_case_version") {
+      return await handleRestoreManualTestCaseVersion(
+        args as Record<string, unknown>
+      );
+    }
+
+    if (name === "update_manual_test_case_comment") {
+      return await handleUpdateManualTestCaseComment(
+        args as Record<string, unknown>
+      );
+    }
+
+    if (name === "edit_manual_test_case_data") {
+      return await handleEditManualTestCaseData(
+        args as Record<string, unknown>
+      );
+    }
+
+    if (name === "update_manual_test_suite") {
+      return await handleUpdateManualTestSuite(args as Record<string, unknown>);
+    }
+
+    if (name === "list_readiness_releases") {
+      return await handleListReadinessReleases(args as Record<string, unknown>);
+    }
+
+    if (name === "get_readiness_release") {
+      return await handleGetReadinessRelease(args as Record<string, unknown>);
+    }
+
+    if (name === "search_readiness_tests") {
+      return await handleSearchReadinessTests(args as Record<string, unknown>);
+    }
+
+    if (name === "set_readiness_critical") {
+      return await handleSetReadinessCritical(args as Record<string, unknown>);
+    }
+
+    if (name === "exclude_readiness_release_run") {
+      return await handleExcludeReadinessReleaseRun(
+        args as Record<string, unknown>
+      );
+    }
+
+    if (name === "list_defect_types") {
+      return await handleListDefectTypes(args as Record<string, unknown>);
+    }
+
+    if (name === "set_defect_type") {
+      return await handleSetDefectType(args as Record<string, unknown>);
+    }
+
+    if (name === "run_selected_tests") {
+      return await handleRunSelectedTests(args as Record<string, unknown>);
     }
 
     if (name === "update_manual_test_case") {
@@ -798,7 +925,10 @@ export function createServer(): Server {
     }
     const args = { ...(request.params.arguments ?? {}) };
     applyHostedTransforms(name, args);
-    const strictIssues = strictObjectIssues(name, args);
+    const strictIssues = [
+      ...strictObjectIssues(name, args),
+      ...refineIssues(name, args),
+    ];
     const valid = validate(args);
     if (!valid || strictIssues.length > 0) {
       return validationErrorResult(name, [

@@ -145,4 +145,13 @@ describe("handleCreateManualTestCase", () => {
     const body = JSON.parse(getLastFetchOptions()?.body as string);
     expect(body.allowDuplicate).toBe(false);
   });
+
+  it("sends an empty string as given, as hosted does", async () => {
+    mockFetchSuccess({ id: "tc-4" });
+    await handleCreateManualTestCase(
+      createArgs({ title: "Login", suiteName: "Auth", description: "" })
+    );
+    const body = JSON.parse(getLastFetchOptions()?.body as string);
+    expect(body.description).toBe("");
+  });
 });

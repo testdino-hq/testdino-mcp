@@ -5,6 +5,7 @@
 import { endpoints } from "../../lib/endpoints.js";
 import { apiRequestJson } from "../../lib/request.js";
 import { getApiKey } from "../../lib/env.js";
+import { hostedTool } from "../../hosted/index.js";
 
 interface ListTestRunsArgs {
   projectId: string;
@@ -38,93 +39,7 @@ interface ListTestRunsParams {
   page?: number;
 }
 
-export const listTestRunsTool = {
-  name: "list_testruns",
-  title: "List Test Runs",
-  description:
-    'Browse test runs for a project with optional filters. Use this when you need run-level metadata: pass/fail totals, duration, branch, commit, author, or when you need testrun_id values for follow-up calls. Use specific filters and pagination instead of fetching broad result sets. You do NOT need to call this before list_testcase when you already have branch/time/author filters — list_testcase resolves runs internally. Common time values: "1d", "3d", "weekly", "monthly", or "YYYY-MM-DD,YYYY-MM-DD" for a custom range.',
-  inputSchema: {
-    type: "object",
-    properties: {
-      projectId: {
-        type: "string",
-        description: "Project ID (e.g. project_<id>)",
-      },
-      by_branch: {
-        type: "string",
-        description: "Filter by git branch name",
-      },
-      by_time_interval: {
-        type: "string",
-        description:
-          'Time filter: "1h", "1d", "weekly", "monthly", "last 5 days", or "YYYY-MM-DD,YYYY-MM-DD"',
-      },
-      by_author: {
-        type: "string",
-        description: "Filter by commit author",
-      },
-      by_commit: {
-        type: "string",
-        description: "Filter by commit hash prefix",
-      },
-      by_environment: {
-        type: "string",
-        description: "Filter by CI/deployment environment",
-      },
-      by_status: {
-        type: "string",
-        enum: ["passed", "failed", "interrupted", "incomplete", "running"],
-        description: "Filter by run status",
-      },
-      search: {
-        type: "string",
-        description: "Search run commit message, or exact counter when numeric",
-      },
-      by_test_case_tags: {
-        type: "string",
-        description: "Comma-separated test case tags contained in the run",
-      },
-      by_test_controls: {
-        type: "string",
-        enum: ["excluded", "critical", "any"],
-        description:
-          'Runs Test Controls changed, as the runs list filter: "excluded" = had quarantined failures, "critical" = a critical test passed only on retry, "any" = changed by Test Controls. Each run carries `quarantine` ({state, excluded_count, critical_flaky}; null for reporters before 2.8.0).',
-      },
-      sort: {
-        type: "string",
-        enum: ["counter_desc", "counter_asc", "duration_asc", "duration_desc"],
-        description: "Run list sort order",
-      },
-      page: {
-        type: "integer",
-        exclusiveMinimum: 0,
-        description: "1-indexed page number (default: 1)",
-      },
-      limit: {
-        type: "integer",
-        description:
-          "Items per page: 10, 25, 50 or 100. Any other value is rounded to the nearest, and the answer's `warnings` says so.",
-      },
-    },
-    required: ["projectId"],
-    additionalProperties: false,
-    $schema: "http://json-schema.org/draft-07/schema#",
-  },
-  annotations: {
-    readOnlyHint: true,
-    destructiveHint: false,
-    openWorldHint: false,
-  },
-  execution: {
-    taskSupport: "forbidden",
-  },
-  _meta: {
-    ui: {
-      resourceUri: "ui://testdino/tool/list_testruns/v1",
-    },
-    "ui/resourceUri": "ui://testdino/tool/list_testruns/v1",
-  },
-};
+export const listTestRunsTool = hostedTool("list_testruns");
 
 export async function handleListTestRuns(args?: ListTestRunsArgs) {
   // Read PAT from environment variable (set in mcp.json) or from args

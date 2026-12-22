@@ -90,6 +90,13 @@ export const endpoints = {
   },
 
   /**
+   * Preview or start a run of picked tests in CI
+   * POST /api/mcp/:projectId/run-selected-tests
+   */
+  runSelectedTests: (projectId: string): string =>
+    `${getBaseUrl()}/api/mcp/${encodeURIComponent(projectId)}/run-selected-tests`,
+
+  /**
    * Start a re-run in CI
    * POST /api/mcp/:projectId/rerun-test
    */
@@ -890,4 +897,41 @@ export const endpoints = {
     query: Record<string, unknown>
   ): string =>
     `${getBaseUrl()}/api/mcp/projects/${encodeURIComponent(projectId)}/pull-requests/${encodeURIComponent(prId)}${buildQueryString(query as Record<string, string | number | boolean | undefined>)}`,
+
+  /**
+   * Manual test case actions: copy, reorder, bulk update, restore a version,
+   * edit a comment, edit test data; and update a suite.
+   */
+  manualTestCaseAction: (
+    projectId: string,
+    caseId: string,
+    action: string
+  ): string =>
+    `${getBaseUrl()}/api/mcp/manual-tests/${encodeURIComponent(projectId)}/test-cases/${encodeURIComponent(caseId)}/${action}`,
+
+  manualTestCases: (
+    projectId: string,
+    action: "reorder" | "bulk-update"
+  ): string =>
+    `${getBaseUrl()}/api/mcp/manual-tests/${encodeURIComponent(projectId)}/test-cases/${action}`,
+
+  manualTestSuite: (projectId: string, suiteId: string): string =>
+    `${getBaseUrl()}/api/mcp/manual-tests/${encodeURIComponent(projectId)}/test-suites/${encodeURIComponent(suiteId)}`,
+
+  /**
+   * Release Readiness: GET reads take the tool's filters as the query, PUT writes its values as the body.
+   * GET /api/mcp/readiness/:projectId/<path>
+   */
+  readiness: (
+    projectId: string,
+    path: string,
+    query: Record<string, unknown> = {}
+  ): string =>
+    `${getBaseUrl()}/api/mcp/readiness/${encodeURIComponent(projectId)}/${path}${buildQueryString(query as Record<string, string | number | boolean | undefined>)}`,
+
+  /**
+   * Defect types: GET /api/mcp/defect-types/:projectId[/<path>]
+   */
+  defectTypes: (projectId: string, path = ""): string =>
+    `${getBaseUrl()}/api/mcp/defect-types/${encodeURIComponent(projectId)}${path ? `/${path}` : ""}`,
 };

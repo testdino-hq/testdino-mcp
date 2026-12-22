@@ -5,6 +5,7 @@
 import { endpoints } from "../../lib/endpoints.js";
 import { apiRequestJson } from "../../lib/request.js";
 import { getApiKey } from "../../lib/env.js";
+import { hostedTool } from "../../hosted/index.js";
 
 interface UpdateReleaseArgs {
   projectId: string;
@@ -12,48 +13,7 @@ interface UpdateReleaseArgs {
   updates: Record<string, unknown>;
 }
 
-export const updateReleaseTool = {
-  name: "update_release",
-  title: "Update Release",
-  description:
-    "Modify an existing release. Send only the fields you want to change inside the updates object. Requires write permission. Fields: name, description, note, type, startDate, endDate, isStarted, isCompleted, startedAt, completedAt, linkedIssues, branch, environment, buildTarget, testers, parentReleaseId.",
-  inputSchema: {
-    type: "object",
-    properties: {
-      projectId: {
-        type: "string",
-        description: "Project ID",
-      },
-      releaseId: {
-        type: "string",
-        description: "Internal _id or counter-style ID",
-      },
-      updates: {
-        type: "object",
-        additionalProperties: {},
-        description:
-          "Fields to update: name, description, note, type, startDate, endDate, isStarted, isCompleted, startedAt, completedAt, linkedIssues, branch, environment, buildTarget ({platform,version,buildNumber,source,deployUrl}), testers (User _ids, org members), parentReleaseId (re-parent the release; same field name used at create time)…",
-      },
-    },
-    required: ["projectId", "releaseId", "updates"],
-    additionalProperties: false,
-    $schema: "http://json-schema.org/draft-07/schema#",
-  },
-  annotations: {
-    readOnlyHint: false,
-    destructiveHint: true,
-    openWorldHint: false,
-  },
-  execution: {
-    taskSupport: "forbidden",
-  },
-  _meta: {
-    ui: {
-      resourceUri: "ui://testdino/tool/update_release/v1",
-    },
-    "ui/resourceUri": "ui://testdino/tool/update_release/v1",
-  },
-};
+export const updateReleaseTool = hostedTool("update_release");
 
 export async function handleUpdateRelease(args?: UpdateReleaseArgs) {
   const token = getApiKey(args);
