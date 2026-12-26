@@ -1802,7 +1802,7 @@ Read-only; nothing runs.
 - `selected`, `in_scope`: how many tests the re-run would execute, out of how many are in scope.
 - `tests[]`: the Playwright `--test-list` lines.
 - `locations[]`: present when some lines were shortened; narrows those lines to the test at its location.
-- `command`: the `npx tdpw test --rerun …` command for the same selection, or `null` when nothing is selected.
+- `command`: the CLI command for the same selection: `npx tdpw test --rerun …` for a Playwright run, `npx -p @testdino/e2e testdino-e2e rerun …` for an e2e run, or `npx @testdino/maestro rerun --from-run <runId> --scope <scope> …` for a Maestro run uploaded by `@testdino/maestro` 0.1.0 or newer. `null` when nothing is selected, and `null` with a warning when the run cannot be re-run: another test runner, or a Maestro run from a reporter older than 0.1.0 (upgrade it in the project and run the flows again).
 - `rerun_mechanism`: see the table above.
 
 ### Error Handling
@@ -1915,7 +1915,7 @@ Not read-only (it starts CI work); not marked destructive.
 A re-run inside the original GitHub run returns:
 
 - `rerun_in_ci: true`, `mode: "same-commit"`, `pipeline_id` (the GitHub run id), `attempt` (the new attempt number, or `null`), `actions_url` (or `null`).
-- `only_failed_tests`: `true` when each job runs just its failed tests; `false` when the failed jobs repeat in full (only `npx tdpw test` 2.7.8 or newer narrows them).
+- `only_failed_tests`: `true` when each job runs just its failed tests; `false` when the failed jobs repeat in full (only `npx tdpw test` 2.7.8 or newer narrows them; a retried Maestro job always runs every flow again, so to re-run only the failed flows, run the `command` from `get_rerun_selection` instead).
 
 A dispatched workflow run returns:
 
@@ -1932,6 +1932,7 @@ Refusals are `isError: true` results with the full body (`success: false`, `erro
 | `CONFIRM_REQUIRED`         | `confirm` was not `true`. Checked first. Show the user the selection, ask for the mode and a yes, then call again with `mode` and `confirm: true`.   |
 | `MODE_REQUIRED`            | Ask the user which code to re-run. Carries `rerun_mechanism` (when it can be established) and `command`.                                             |
 | `NOTHING_TO_RERUN`         | The selection is empty. Check the scope or the ids. Carries `selected: 0` and `in_scope`.                                                            |
+| `RUNNER_NOT_SUPPORTED`     | The run came from a test runner TestDino cannot re-run yet, or from `@testdino/maestro` older than 0.1.0 (no `rerun` command). Nothing was started.  |
 | `IN_RUN_CANNOT_TAG`        | A re-run inside the original GitHub run keeps that run's tags and cannot add more. Drop `tags`, or use `latest`.                                     |
 | `REF_REQUIRED`             | The run recorded no branch. Pass `ref`.                                                                                                              |
 | `GITHUB_NOT_CONNECTED`     | No GitHub repository is connected to the project. Run the `command` by hand.                                                                         |
@@ -2016,6 +2017,7 @@ The preview: the tests and files that would run, any missing on the branch, the 
 - **`Input validation error`** before any request: a missing required argument, or a value of the wrong type or outside its limits.
 - **`CONFIRM_TOKEN_INVALID`**: the token is expired, or an argument changed since the preview.
 - **`RATE_LIMIT_EXCEEDED`**: the token started its hourly limit of runs for the project; `retryAfterSeconds` says when to try again.
+- **`RUNNER_NOT_SUPPORTED`**: no workflow on the branch accepts a test selection, and the project's latest run came from a test runner other than Playwright or e2e (for example Maestro), so TestDino can't start its selected tests yet. Nothing was started. A project with a selection workflow still runs its Playwright picks.
 
 Other failures follow [Responses and errors](#responses-and-errors).
 
