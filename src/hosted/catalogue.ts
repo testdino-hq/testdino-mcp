@@ -69,7 +69,7 @@ export const hostedCatalogue: HostedCatalogue = {
           },
           "by_author": {
             "type": "string",
-            "description": "Filter by commit author: the exact, case-sensitive name git recorded; comma-separate several"
+            "description": "Filter by commit author, comma-separated for several; case-insensitive"
           },
           "by_commit": {
             "type": "string",
