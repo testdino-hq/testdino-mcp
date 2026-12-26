@@ -17,6 +17,8 @@ interface ListTestRunsArgs {
   by_status?: "passed" | "failed" | "interrupted" | "incomplete" | "running";
   by_test_case_tags?: string;
   by_test_controls?: string;
+  by_run_tags?: string;
+  by_rerun?: "only" | "hide";
   search?: string;
   sort?: "counter_desc" | "counter_asc" | "duration_asc" | "duration_desc";
   limit?: number;
@@ -33,6 +35,8 @@ interface ListTestRunsParams {
   by_status?: string;
   by_test_case_tags?: string;
   by_test_controls?: string;
+  by_run_tags?: string;
+  by_rerun?: string;
   search?: string;
   sort?: string;
   limit?: number;
@@ -84,6 +88,12 @@ export async function handleListTestRuns(args?: ListTestRunsArgs) {
     }
     if (args?.by_test_controls) {
       params.by_test_controls = String(args.by_test_controls);
+    }
+    if (args?.by_run_tags) {
+      params.by_run_tags = String(args.by_run_tags);
+    }
+    if (args?.by_rerun) {
+      params.by_rerun = String(args.by_rerun);
     }
     if (args?.search) {
       params.search = String(args.search);

@@ -1,5 +1,5 @@
 {
-  "source": "zod refusals of the hosted MCP, captured by scripts/sync-hosted.ts from microservices master @ edd34d8d6 (2026-12-22).",
+  "source": "zod refusals of the hosted MCP, captured by scripts/sync-hosted.ts from microservices master @ edd34d8d6 (2026-12-22). Partial refresh: list_testruns, get_run_details, get_run_error_clusters, get_testcase_details, get_audit_report, get_rerun_selection, rerun_test from a local preview of microservices master @ d33a719e8 with PRs #2485 (stacked on #2356, #2374, #2376, #2400), #2479 and #2524 merged in (d2911e868, 2026-12-26), not yet on master: run the full sync again once they are; the rest is from the earlier capture. The next full refresh removes this note.",
   "cases": [
     {
       "label": "required string",
