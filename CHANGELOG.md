@@ -38,6 +38,11 @@ descriptions, parameters, refusals and connect-time guidance.
   (`app_error`, `likely_test_problem`, `not_checked`), and the run, test
   details and debug answers describe the `sentry` block they carry;
   `debug_testcase` `testrun_id` now also picks the run the verdict comes from.
+- **Maestro and other test runners**: `list_testruns` filters by run tags
+  (`by_run_tags`) and keeps or hides re-runs (`by_rerun`). Run details, test
+  details, error clusters, audit context, re-run selection and `rerun_test`
+  answer runs from Maestro and other runners in their own terms instead of
+  Playwright's, and error clusters gain the `crash` category.
 - **A re-run or test run start that times out says it may have started** and
   how to check, instead of "TestDino could not be reached".
 - **Empty text is sent as given** when creating a manual test case or suite,

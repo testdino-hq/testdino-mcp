@@ -48,6 +48,8 @@ export const endpoints = {
     by_status?: string;
     by_test_case_tags?: string;
     by_test_controls?: string;
+    by_run_tags?: string;
+    by_rerun?: string;
     search?: string;
     sort?: string;
     limit?: number;
