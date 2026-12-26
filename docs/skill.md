@@ -315,7 +315,7 @@ Call health()
 | `counter` | number/string | Test run counter number, or comma-separated counters as a string (max 20): `'47,48,49'` |
 | `include_ai_insights` | boolean | Attach the run's AI Insights under `ai_insights` (single `testrun_id` only). Poll `get_ai_insights(testrun_id)` if a section is still `processing`. |
 
-**Response includes**: the run summary (result counts, timing, git branch and commit, CI pipeline, Playwright settings, shards, re-runs, quarantine). It does not list the tests; use `list_testcase` with `by_testrun_id` for those.
+**Response includes**: the run summary (result counts, timing, git branch and commit, CI pipeline, Playwright settings, shards, re-runs, quarantine). It does not list the tests; use `list_testcase` with `by_testrun_id` for those. Checked runs also carry a `sentry` block — `state`, `app_failures` (failed tests with app errors), `app_problems` (distinct app errors), `likely_test_problem` (checked with no app error), and `untraced` when some failure carried no Sentry trace — no block means never checked or the read failed. For per-test labels, call `list_testcase` with `by_sentry`.
 
 **Incomplete runs**: a non-null `data_completeness` names results the server never received, so the counts are not final. Say the run data is incomplete before quoting them; never call such a run a clean pass.
 
@@ -443,6 +443,7 @@ run_selected_tests(projectId, branch, test_ids/files)
 | `sort` | string | `name_asc`, `name_desc`, `duration_asc`, or `duration_desc` |
 | `by_tag` | string | Filter by test tag |
 | `by_test_controls` | string | `quarantined` or `critical` (passed only on retry while critical). Needs a run context like every case filter |
+| `by_sentry` | string | Keep only failed tests (plus interrupted tests with a standing verdict on a done run) whose `sentry_label` matches: `app_error` (matched a Sentry error, probable repeat, related request error, or unreported 5xx), `likely_test_problem` (checked, no app error matched — hint, not proof of a test bug), `not_checked` (no requests/tracking, untraced 5xx, lookup/token error, or missing row in a done run). Never-checked and checking runs return no rows. Implies `failed,flaky,interrupted`; `page`/`limit` page the rows the filter kept |
 | `by_total_runtime` | string | e.g. `'>5s'`, `'<1000ms'`, `'=500'` |
 | `by_artifacts` | boolean | Has screenshots/videos |
 | `by_attempt_number` | number | Exact retry count. `0` = initial/no-retry cases (`attempt_count=1`), `1` = one retry (`attempt_count=2`) |
@@ -452,7 +453,8 @@ run_selected_tests(projectId, branch, test_ids/files)
 
 **Key insight**: When you use `by_branch`, `by_commit`, etc., the tool internally finds matching test runs first and then returns their test cases. You don't need to call `list_testruns` first.
 
-**Count behavior**: `total_items` is the count of filtered items returned by MCP across the selected run scope. It is not the raw unfiltered test count for the run.
+**Count behavior**: `total_items` is the count of filtered items returned by MCP across the selected run scope. It is not the raw unfiltered test count for the run. With `by_sentry`, it counts only the kept rows; `page`/`limit` page those kept rows and the `pagination` block totals them, so a large-run triage call sees every match wherever it sat in the run.
+**Sentry labels**: failed rows (and interrupted rows with a standing verdict on a done run) carry `sentry_label` — `app_error`, `likely_test_problem`, or `not_checked` — matching the dashboard's `categoryForTest`; runs never checked (`none`/`not_recorded`) or still `checking` carry no label and return no rows under `by_sentry`. If an `app-errors` read fails, those runs' rows are omitted with a warning instead of being labelled `not_checked`. Filter on it with `by_sentry` instead of paging every failed test of a large run; it pairs with `get_run_details`' per-run `sentry` block and `get_testcase_details`' per-test `sentry` block (which adds `verdict`, the matched error, unreported/untraced calls, and `same_as`).
 
 **Returned cases** are the raw Data Handler `/cases` items (status, outcome, duration, tags, platform, attempt_count, the `*_category` fields, etc.). Notable among them: `shard_index` — the 1-based shard the case ran on, or `null` on an unsharded run (complements the `by_shard` filter).
 
@@ -487,6 +489,8 @@ run_selected_tests(projectId, branch, test_ids/files)
 - `testcase_name` resolves through test-history; pair it with `testrun_id` to scope to specific run(s), otherwise the latest matching detail is returned. `testcase_id + testrun_id` remains the most precise lookup.
 - Use `steps_filter='failed_only'` when debugging to cut noise. Passing parent steps may remain only when they contain a failed descendant.
 - `include_history` uses Data Handler `/analytics/test-history`. For exact case-id lookups, MCP derives the test title/spec path from case detail, then attaches `history` to the returned item.
+
+**Sentry verdict**: a failed item (or interrupted with a standing verdict) carries a `sentry` block — `label` (`app_error` = matched error/repeat/related/unreported 5xx, `likely_test_problem` = checked with no app error, `not_checked` = no requests/tracking, untraced 5xx, or lookup/token error), `verdict`, the matched Sentry `error` (`side`, `type`, `message`, `file`, `line`, `function`, `url_path`, `issue_short_id`, `issue_url`, optional `other_path`), `unreported` (5xx Sentry never saw), `untraced` (5xx without a Sentry trace), and `same_as` when the verdict stands in for the twin test this failure is probably the same as. No block means never checked, still checking, or the read failed.
 
 **Trace download link**: when a case has a Playwright trace, each returned item includes `traceDownloadUrl` — a directly downloadable link to the trace archive — plus `traceExpiresAt`. The link is short-lived (data-handler mints a minutes-scale read SAS), so re-call the tool to refresh an expired one rather than storing it. Cases without a trace simply omit the field; a signing hiccup omits it too and adds a warning (the rest of the detail is unaffected).
 
@@ -565,13 +569,14 @@ An unchanged error means the fix missed, not that the test is flaky.
 - `suite_file_path` — the spec file path for the test. Pass it with `testcase_name` when the title is shared across files; a path with leading folders or only the file name also matches.
 - `playwright_project` — the Playwright project name (e.g. `chromium`). Pass it with `testcase_name` when the same test runs under several projects. Without it such a title returns `409 AMBIGUOUS_IDENTITY` with `candidates`, each naming its Playwright `project` — call again with `playwright_project` set to the one you mean, or `testcase_id` set to its `pw_test_id`.
 - `include_ai_insights` — attach AI recommendations + quick fixes for this test under `ai_fixes` (targets the latest failing execution unless `testrun_id` is set). Poll `get_ai_insights(testrun_id, testcase_id)` if a section is still `in_progress`.
-- `testrun_id` — only with `include_ai_insights`: target the AI fixes at a specific run instead of the latest failure.
+- `testrun_id` — targets one run: the `sentry` verdict block comes from this run, and with `include_ai_insights` the `ai_fixes` analysis does too. Omit it to use the most recent failing (or flaky) execution.
 
 **What it returns**:
 
 - Historical execution data across many test runs
 - Failure patterns (error types, frequency, browsers affected)
 - Common error messages and code locations
+- A `sentry` block — the Sentry verdict for the execution this analysis targets — naming its `testrun_id` and carrying `label` (`app_error` = matched error/repeat/related/unreported 5xx, `likely_test_problem` = checked with no app error, `not_checked` = untraced/no tracking/error), `verdict`, `error`, `unreported`, `untraced`, and `same_as`
 - A `debugging_prompt` string — **the TestDino debugging checklist (the same for every test): how to read the history and when a cause is proven**
 
 If no matching test title exists, the tool returns `TESTCASE_NOT_FOUND`. The project may still be valid; ask for a more exact title or use `list_testcase` to find the correct `pw_test_id`.
