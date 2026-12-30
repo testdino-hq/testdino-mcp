@@ -306,7 +306,7 @@ export function createServer(): Server {
   const server = new Server(
     {
       name: "@testdino/mcp",
-      version: "2.3.0",
+      version: "2.4.0",
     },
     {
       capabilities: {

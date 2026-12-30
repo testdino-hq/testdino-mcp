@@ -2,6 +2,42 @@
 
 All notable changes to `@testdino/mcp` are documented here.
 
+## 2.4.0
+
+### Added
+
+- **Shared step groups**: `list_shared_step_groups`, `get_shared_step_group`,
+  `create_shared_step_group` and `update_shared_step_group` list, open, create,
+  edit, archive and restore reusable steps. `create_manual_test_case` and
+  `update_manual_test_case` place a group among a case's own steps with
+  `sharedGroupId`, and explain how to keep it when editing. Deleting a group
+  stays in the web app.
+- **`list_testruns`** filters by run tags (`by_run_tags`) and keeps or hides
+  re-runs (`by_rerun`).
+- **`list_testcase`** filters by run tags (`by_run_tags`), and
+  `by_status: "flaky"` with `summary: true` lists which tests are flaky and how
+  often over up to 90 days.
+- **`get_debug_evidence`** takes failures from different runs in one call
+  (`tests`).
+- **`debug_testcase`** takes a date range (`by_time_interval`).
+
+### Changed
+
+- **Maestro and other test runners**: run details, test details, error
+  clusters, audit context, re-run selection and `rerun_test` answer runs from
+  Maestro and other runners in their own terms instead of Playwright's, and
+  error clusters gain the `crash` category.
+- **`get_org_details`** no longer describes extra executions as something you
+  can buy; it lists the ones already paid for.
+- **Tool descriptions, the `fix_run`, `fix_case` and `fix_flake` prompts and
+  the skills guide** match the hosted MCP again.
+
+### Removed
+
+- **AI fixes for a single test**, as on the hosted MCP: `include_ai_insights`
+  on `debug_testcase` and `testcase_id` on `get_ai_insights`. They are ignored
+  if sent; use `get_debug_evidence` for one failing test.
+
 ## 2.3.0
 
 The package is back in step with the hosted TestDino MCP: the same tools,
@@ -38,11 +74,6 @@ descriptions, parameters, refusals and connect-time guidance.
   (`app_error`, `likely_test_problem`, `not_checked`), and the run, test
   details and debug answers describe the `sentry` block they carry;
   `debug_testcase` `testrun_id` now also picks the run the verdict comes from.
-- **Maestro and other test runners**: `list_testruns` filters by run tags
-  (`by_run_tags`) and keeps or hides re-runs (`by_rerun`). Run details, test
-  details, error clusters, audit context, re-run selection and `rerun_test`
-  answer runs from Maestro and other runners in their own terms instead of
-  Playwright's, and error clusters gain the `crash` category.
 - **A re-run or test run start that times out says it may have started** and
   how to check, instead of "TestDino could not be reached".
 - **Empty text is sent as given** when creating a manual test case or suite,
