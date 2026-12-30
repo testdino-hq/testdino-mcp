@@ -19,6 +19,7 @@ interface GetDebugEvidenceArgs {
   testcase_name?: string;
   testcase_id?: string;
   testcase_ids?: string[] | null;
+  tests?: { testcase_id: string; testrun_id: string }[] | null;
   testrun_id?: string;
   suite_file_path?: string;
   format?: "json" | "md";
@@ -43,9 +44,11 @@ export async function handleGetDebugEvidence(args?: GetDebugEvidenceArgs) {
   }
 
   const testcaseIds = args.testcase_ids ?? [];
+  const tests = args.tests ?? [];
   const format = args.format === "md" ? "md" : "json";
   // A batch is always JSON, so it must not take the raw-text path below.
-  const isMarkdown = format === "md" && testcaseIds.length === 0;
+  const isMarkdown =
+    format === "md" && testcaseIds.length === 0 && tests.length === 0;
 
   try {
     const url = endpoints.getDebugEvidence({
@@ -56,6 +59,14 @@ export async function handleGetDebugEvidence(args?: GetDebugEvidenceArgs) {
       ...(args.testcase_id ? { testcase_id: String(args.testcase_id) } : {}),
       ...(testcaseIds.length > 0
         ? { testcase_ids: testcaseIds.join(",") }
+        : {}),
+      // The route reads each test as <testcase_id>@<testrun_id>.
+      ...(tests.length > 0
+        ? {
+            tests: tests
+              .map((t) => `${t.testcase_id}@${t.testrun_id}`)
+              .join(","),
+          }
         : {}),
       ...(args.testrun_id ? { testrun_id: String(args.testrun_id) } : {}),
       ...(args.suite_file_path

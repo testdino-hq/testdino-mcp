@@ -90,10 +90,10 @@ In AI tools that render MCP Apps (Claude Desktop), several of these tools also s
 1. **`health`** - Verify your connection and validate your PAT. Shows account information, available organizations, and projects with access permissions.
 2. **`list_testruns`** - Browse test runs with filters (branch, time interval, author, commit, environment). Supports pagination and batch operations.
 3. **`get_run_details`** - Get comprehensive details about a specific test run including statistics, test suites, test cases, and metadata. Supports batch operations (comma-separated IDs, max 20).
-4. **`list_testcase`** - List test cases with comprehensive filtering (by test run, status, browser, error category, branch, environment, commit, author, spec file, tags, runtime, artifacts, and more). Can filter by test run criteria or directly by test case properties.
+4. **`list_testcase`** - List test cases with comprehensive filtering (by test run, status, browser, error category, branch, environment, commit, author, spec file, tags, runtime, artifacts, and more). Can filter by test run criteria or directly by test case properties. With `by_status: "flaky"` and `summary: true` it returns a short list of flaky tests and how often each flaked.
 5. **`get_testcase_details`** - Get detailed information about a specific test case including error messages, stack traces, test steps, console logs, and artifacts. Can identify by testcase_id alone or by testcase_name with testrun_id/counter.
 6. **`debug_testcase`** - Debug a test case by aggregating historical failure data across multiple executions. Returns failure patterns, error categories, common error messages, error locations, browser-specific issues, and the TestDino debugging checklist. Perfect for root-cause analysis and identifying flaky test behavior.
-7. **`get_debug_evidence`** - Start every failing-test investigation here: one call returns the flake verdict with per-attempt signatures, the regression boundary (last pass → first fail), and short-lived links to the stored artifacts except video and screenshots (named in `omitted_artifacts`). Up to 10 tests from one run in one call with `testcase_ids`. JSON or markdown.
+7. **`get_debug_evidence`** - Start every failing-test investigation here: one call returns the flake verdict with per-attempt signatures, the regression boundary (last pass → first fail), and short-lived links to the stored artifacts except video and screenshots (named in `omitted_artifacts`). It also shows what the page looked like when the test failed. Up to 10 tests in one call: `testcase_ids` for one run, `tests` for different runs. JSON or markdown.
 8. **`get_flake_verdict`** - Compare a test's retry attempts within one run and say whether the failure repeats: `deterministic`, `flaky`, or `inconclusive`.
 9. **`verify_fix`** - After a new run lands, check whether a fix held against the run you saw the failure in: `fixed`, `not_fixed`, `changed_failure`, `still_failing`, `unstable`, `no_runs_since_baseline`, or `baseline_not_found`.
 10. **`get_audit_report`** - Fetch the audit context (the audit checklist + top failing / flaky / slow tests for the branch) to start a new audit, browse historical reports, or retrieve one by `reportId`.
@@ -162,7 +162,7 @@ In AI tools that render MCP Apps (Claude Desktop), several of these tools also s
 
 **AI Insights:**
 
-50. **`get_ai_insights`** - TestDino's AI analysis at three levels: project overview (per-category failure counts + top offenders over a date range), run (AI failure categorization, failure clusters, error-analysis table, LLM-written summary), and test case (recommendations + quick fixes). Returns a `disabled` status when AI features are turned off for the project (Settings → AI).
+50. **`get_ai_insights`** - TestDino's AI analysis for a project (failed and flaky results by error type, with the most affected tests) or one run (failure clusters, error-analysis table, written summary). Returns a `disabled` status when AI features are turned off for the project (Settings → AI).
 51. **`get_trace_analysis`** - See what happened inside a failing test: where trace analysis is on, the failing action, errors and failed requests read from the trace on the server, and `find` to search it without a download; otherwise a short-lived trace download URL and a runbook for local trace-CLI debugging. Up to 10 tests from one run with `testcase_ids`.
 
 **Re-run and run picked tests:**
@@ -187,7 +187,7 @@ In AI tools that render MCP Apps (Claude Desktop), several of these tools also s
 
 **Account, projects and pull requests:**
 
-64. **`get_org_details`** - Plan, executions left and when they reset, what happens when they run out, seats and projects against the plan, extra executions, and per-project test health.
+64. **`get_org_details`** - Plan, executions left and when they reset, what happens when they run out, seats and projects against the plan, extra executions already paid for, and per-project test health.
 65. **`get_project_details`** - One project's health, usage, connected integrations, branch → environment mapping, and the top 10 flaky, slow, failing, chronic and slowing tests.
 66. **`get_pull_requests`** - The newest pull requests and their latest test run, or one pull request with its test runs.
 
@@ -215,7 +215,7 @@ In AI tools that render MCP Apps (Claude Desktop), several of these tools also s
 
 **Prompts:** `testdino_guide` (the skills guide), `fix_run` (triage a failing run into a fix plan), `fix_case` (root-cause one failing test), `fix_flake` (route a retried failure to the right kind of fix) and `optimize_swarm` (why a multi-machine run took as long as it did, and the one change that would help).
 
-> AI Insights are also available inline: pass `include_ai_insights: true` to `get_run_details` (attaches the run's AI Insights under `ai_insights`) or `debug_testcase` (attaches recommendations + quick fixes under `ai_fixes`).
+> AI Insights are also available inline: pass `include_ai_insights: true` to `get_run_details` (attaches the run's AI Insights under `ai_insights`).
 
 ### Installation Options
 

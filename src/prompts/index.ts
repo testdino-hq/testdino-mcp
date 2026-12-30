@@ -35,7 +35,7 @@ export const PROMPTS = [
     name: "fix_case",
     title: "Fix a failing test case",
     description:
-      "Root-cause and fix one failing test case using its TestDino history. Pulls the failure, its past executions, what changed since it last passed, and any stored AI analysis, then proposes a code change for you to review.",
+      "Root-cause and fix one failing test case using its TestDino history. Pulls the failure, its past executions, and what changed since it last passed, then proposes a code change for you to review.",
     arguments: [
       {
         name: "projectId",

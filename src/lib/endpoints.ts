@@ -154,6 +154,8 @@ export const endpoints = {
     by_environment?: string;
     by_author?: string;
     by_commit?: string;
+    by_run_tags?: string;
+    summary?: boolean;
     page?: number;
   }): string => {
     const baseUrl = getBaseUrl();
@@ -364,8 +366,8 @@ export const endpoints = {
     testcase_name?: string;
     suite_file_path?: string;
     playwright_project?: string;
-    include_ai_insights?: boolean;
     testrun_id?: string;
+    by_time_interval?: string;
   }): string => {
     const baseUrl = getBaseUrl();
     const {
@@ -374,8 +376,8 @@ export const endpoints = {
       testcase_name,
       suite_file_path,
       playwright_project,
-      include_ai_insights,
       testrun_id,
+      by_time_interval,
     } = params;
     const queryParams = new URLSearchParams();
     if (testcase_id) {
@@ -390,11 +392,11 @@ export const endpoints = {
     if (playwright_project) {
       queryParams.append("playwright_project", playwright_project);
     }
-    if (include_ai_insights) {
-      queryParams.append("include_ai_insights", "true");
-    }
     if (testrun_id) {
       queryParams.append("testrun_id", testrun_id);
+    }
+    if (by_time_interval) {
+      queryParams.append("by_time_interval", by_time_interval);
     }
     return `${baseUrl}/api/mcp/${projectId}/debug-testcase?${queryParams.toString()}`;
   },
@@ -753,11 +755,10 @@ export const endpoints = {
   // ─── AI Insights ─────────────────────────────────────────────────────────
 
   /**
-   * Get AI Insights at project / run / case level (mirrors the streaming tool).
+   * Get AI Insights at project or run level (mirrors the streaming tool).
    * GET /api/mcp/:projectId/get-ai-insights
    * @param params.projectId - Required: Project ID
-   * @param params.testrun_id - Optional: run mode; also required for case mode
-   * @param params.testcase_id - Optional: case mode (requires testrun_id)
+   * @param params.testrun_id - Optional: run mode
    * @param params.environment - Optional: project overview filter
    * @param params.dateRange - Optional: project overview window (e.g. '7d', '30d')
    * @param params.fromDate - Optional: project overview custom range start (YYYY-MM-DD)
@@ -766,7 +767,6 @@ export const endpoints = {
   getAiInsights: (params: {
     projectId: string;
     testrun_id?: string;
-    testcase_id?: string;
     environment?: string;
     dateRange?: string;
     fromDate?: string;
@@ -860,6 +860,7 @@ export const endpoints = {
     testcase_name?: string;
     testcase_id?: string;
     testcase_ids?: string;
+    tests?: string;
     testrun_id?: string;
     suite_file_path?: string;
     format?: "json" | "md";

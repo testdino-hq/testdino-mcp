@@ -52,35 +52,23 @@ describe("handleDebugTestCase", () => {
     ).rejects.toThrow("projectId is required");
   });
 
-  it("forwards include_ai_insights and testrun_id when set", async () => {
-    mockFetchSuccess({ debugging_prompt: "x", ai_fixes: {} });
-
-    await handleDebugTestCase(
-      createArgs({
-        projectId: "proj-1",
-        testcase_name: "Verify login",
-        include_ai_insights: true,
-        testrun_id: "run-1",
-      }) as never
-    );
-
-    const url = getLastFetchUrl();
-    expect(url).toContain("include_ai_insights=true");
-    expect(url).toContain("testrun_id=run-1");
-  });
-
-  it("omits include_ai_insights when not set", async () => {
+  it("forwards testrun_id and by_time_interval when set", async () => {
     mockFetchSuccess({ debugging_prompt: "x" });
 
     await handleDebugTestCase(
       createArgs({
         projectId: "proj-1",
         testcase_name: "Verify login",
+        testrun_id: "run-1",
+        by_time_interval: "2026-12-01,2026-12-30",
       }) as never
     );
 
-    const url = getLastFetchUrl();
-    expect(url).not.toContain("include_ai_insights");
+    const url = new URL(getLastFetchUrl());
+    expect(url.searchParams.get("testrun_id")).toBe("run-1");
+    expect(url.searchParams.get("by_time_interval")).toBe(
+      "2026-12-01,2026-12-30"
+    );
   });
 
   it("returns the body unchanged, with no added fields", async () => {

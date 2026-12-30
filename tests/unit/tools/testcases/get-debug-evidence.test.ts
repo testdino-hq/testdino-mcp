@@ -108,6 +108,24 @@ describe("handleGetDebugEvidence", () => {
     expect(result.content[0].text).toBe(JSON.stringify({ tests: [] }, null, 2));
   });
 
+  it("sends tests from different runs as test@run pairs, always read as JSON", async () => {
+    mockFetchSuccess({ tests: [] });
+    const result = await handleGetDebugEvidence(
+      createArgs({
+        projectId: "proj-1",
+        tests: [
+          { testcase_id: "pw-1", testrun_id: "run-1" },
+          { testcase_id: "pw-1", testrun_id: "run-2" },
+        ],
+        format: "md",
+      }) as never
+    );
+    const url = new URL(getLastFetchUrl());
+    expect(url.searchParams.get("tests")).toBe("pw-1@run-1,pw-1@run-2");
+    expect(url.searchParams.has("testcase_ids")).toBe(false);
+    expect(result.content[0].text).toBe(JSON.stringify({ tests: [] }, null, 2));
+  });
+
   it("returns markdown as raw text (not JSON-parsed) and forwards maxLength", async () => {
     mockFetchText("# Evidence\n\nverdict: flaky");
 

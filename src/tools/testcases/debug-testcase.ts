@@ -15,8 +15,8 @@ interface DebugTestCaseArgs {
   testcase_name?: string;
   suite_file_path?: string;
   playwright_project?: string;
-  include_ai_insights?: boolean;
   testrun_id?: string;
+  by_time_interval?: string;
 }
 
 export const debugTestCaseTool = hostedTool("debug_testcase");
@@ -63,10 +63,10 @@ export async function handleDebugTestCase(args?: DebugTestCaseArgs) {
       ...(args.playwright_project
         ? { playwright_project: String(args.playwright_project) }
         : {}),
-      ...(args.include_ai_insights === true
-        ? { include_ai_insights: true }
-        : {}),
       ...(args.testrun_id ? { testrun_id: String(args.testrun_id) } : {}),
+      ...(args.by_time_interval
+        ? { by_time_interval: String(args.by_time_interval) }
+        : {}),
     });
 
     const response = await apiRequestJson<unknown>(debugUrl, {

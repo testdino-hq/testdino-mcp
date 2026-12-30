@@ -1,5 +1,5 @@
 {
-  "source": "zod refusals of the hosted MCP, captured by scripts/sync-hosted.ts from microservices master @ edd34d8d6 (2026-12-22). Partial refresh: list_testruns, get_run_details, get_run_error_clusters, get_testcase_details, get_audit_report, get_rerun_selection, rerun_test from a local preview of microservices master @ d33a719e8 with PRs #2485 (stacked on #2356, #2374, #2376, #2400), #2479 and #2524 merged in (d2911e868, 2026-12-26), not yet on master: run the full sync again once they are; the rest is from the earlier capture. The next full refresh removes this note.",
+  "source": "zod refusals of the hosted MCP, captured by scripts/sync-hosted.ts from microservices master @ bfe4993fc (2026-12-30).",
   "cases": [
     {
       "label": "required string",
@@ -607,6 +607,115 @@
         ]
       },
       "text": "MCP error -32602: Input validation error: Invalid arguments for tool run_selected_tests: [\n  {\n    \"validation\": \"regex\",\n    \"code\": \"invalid_string\",\n    \"message\": \"Invalid\",\n    \"path\": [\n      \"test_ids\",\n      0\n    ]\n  },\n  {\n    \"code\": \"too_small\",\n    \"minimum\": 1,\n    \"type\": \"string\",\n    \"inclusive\": true,\n    \"exact\": false,\n    \"message\": \"String must contain at least 1 character(s)\",\n    \"path\": [\n      \"files\",\n      0\n    ]\n  },\n  {\n    \"code\": \"custom\",\n    \"message\": \"a spec path relative to the Playwright rootDir, with no \\\"..\\\" segment\",\n    \"path\": [\n      \"files\",\n      1\n    ]\n  }\n]"
+    },
+    {
+      "label": "debug evidence test without its run",
+      "tool": "get_debug_evidence",
+      "arguments": {
+        "projectId": "project_1",
+        "tests": [
+          {
+            "testcase_id": "pw_1"
+          }
+        ]
+      },
+      "text": "MCP error -32602: Input validation error: Invalid arguments for tool get_debug_evidence: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"string\",\n    \"received\": \"undefined\",\n    \"path\": [\n      \"tests\",\n      0,\n      \"testrun_id\"\n    ],\n    \"message\": \"Required\"\n  }\n]"
+    },
+    {
+      "label": "debug evidence test with an empty run",
+      "tool": "get_debug_evidence",
+      "arguments": {
+        "projectId": "project_1",
+        "tests": [
+          {
+            "testcase_id": "pw_1",
+            "testrun_id": ""
+          }
+        ]
+      },
+      "text": "MCP error -32602: Input validation error: Invalid arguments for tool get_debug_evidence: [\n  {\n    \"code\": \"too_small\",\n    \"minimum\": 1,\n    \"type\": \"string\",\n    \"inclusive\": true,\n    \"exact\": false,\n    \"message\": \"String must contain at least 1 character(s)\",\n    \"path\": [\n      \"tests\",\n      0,\n      \"testrun_id\"\n    ]\n  }\n]"
+    },
+    {
+      "label": "debug evidence with more than ten tests",
+      "tool": "get_debug_evidence",
+      "arguments": {
+        "projectId": "project_1",
+        "tests": [
+          {
+            "testcase_id": "pw_0",
+            "testrun_id": "run_1"
+          },
+          {
+            "testcase_id": "pw_1",
+            "testrun_id": "run_1"
+          },
+          {
+            "testcase_id": "pw_2",
+            "testrun_id": "run_1"
+          },
+          {
+            "testcase_id": "pw_3",
+            "testrun_id": "run_1"
+          },
+          {
+            "testcase_id": "pw_4",
+            "testrun_id": "run_1"
+          },
+          {
+            "testcase_id": "pw_5",
+            "testrun_id": "run_1"
+          },
+          {
+            "testcase_id": "pw_6",
+            "testrun_id": "run_1"
+          },
+          {
+            "testcase_id": "pw_7",
+            "testrun_id": "run_1"
+          },
+          {
+            "testcase_id": "pw_8",
+            "testrun_id": "run_1"
+          },
+          {
+            "testcase_id": "pw_9",
+            "testrun_id": "run_1"
+          },
+          {
+            "testcase_id": "pw_10",
+            "testrun_id": "run_1"
+          }
+        ]
+      },
+      "text": "MCP error -32602: Input validation error: Invalid arguments for tool get_debug_evidence: [\n  {\n    \"code\": \"too_big\",\n    \"maximum\": 10,\n    \"type\": \"array\",\n    \"inclusive\": true,\n    \"exact\": false,\n    \"message\": \"Array must contain at most 10 element(s)\",\n    \"path\": [\n      \"tests\"\n    ]\n  }\n]"
+    },
+    {
+      "label": "debug evidence tests as a string",
+      "tool": "get_debug_evidence",
+      "arguments": {
+        "projectId": "project_1",
+        "tests": "pw_1@run_1"
+      },
+      "text": "MCP error -32602: Input validation error: Invalid arguments for tool get_debug_evidence: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"array\",\n    \"received\": \"string\",\n    \"path\": [\n      \"tests\"\n    ],\n    \"message\": \"Expected array, received string\"\n  }\n]"
+    },
+    {
+      "label": "list test cases summary as text",
+      "tool": "list_testcase",
+      "arguments": {
+        "projectId": "project_1",
+        "summary": "true"
+      },
+      "text": "MCP error -32602: Input validation error: Invalid arguments for tool list_testcase: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"boolean\",\n    \"received\": \"string\",\n    \"path\": [\n      \"summary\"\n    ],\n    \"message\": \"Expected boolean, received string\"\n  }\n]"
+    },
+    {
+      "label": "debug test case range as a number",
+      "tool": "debug_testcase",
+      "arguments": {
+        "projectId": "project_1",
+        "testcase_id": "pw_1",
+        "by_time_interval": 7
+      },
+      "text": "MCP error -32602: Input validation error: Invalid arguments for tool debug_testcase: [\n  {\n    \"code\": \"invalid_type\",\n    \"expected\": \"string\",\n    \"received\": \"number\",\n    \"path\": [\n      \"by_time_interval\"\n    ],\n    \"message\": \"Expected string, received number\"\n  }\n]"
     }
   ]
 }
