@@ -383,6 +383,35 @@ describe("shared step groups", () => {
     expect(options.body).toBeUndefined();
   });
 
+  it.each(["", ".", ".."])(
+    "refuses group id %j before URL normalization can change the route",
+    async (invalidId) => {
+      const fetchMock = respond(200, {});
+      for (const name of [
+        "get_shared_step_group",
+        "update_shared_step_group",
+      ]) {
+        const result = await client.callTool({
+          name,
+          arguments: {
+            projectId: P,
+            groupId: invalidId,
+            ...(name === "update_shared_step_group"
+              ? { status: "archived" }
+              : {}),
+          },
+        });
+        expect(result.isError).toBe(true);
+        expect(result.structuredContent).toEqual({
+          statusCode: 400,
+          success: false,
+          message: "groupId must be a shared step group id (tcm_ssg_…)",
+        });
+      }
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
+  );
+
   it("encodes the group id and keeps usage details", async () => {
     const body = {
       success: true,

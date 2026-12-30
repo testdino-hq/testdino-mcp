@@ -3,6 +3,7 @@
  */
 
 import { getApiUrl } from "./env.js";
+import { ApiError } from "./request.js";
 
 /**
  * Get the  base URL for API requests
@@ -924,8 +925,14 @@ export const endpoints = {
   ): string =>
     `${getBaseUrl()}/api/mcp/manual-tests/${encodeURIComponent(projectId)}/shared-step-groups${buildQueryString(query as Record<string, string | number | undefined>)}`,
 
-  sharedStepGroup: (projectId: string, groupId: string): string =>
-    `${endpoints.sharedStepGroups(projectId)}/${encodeURIComponent(groupId)}`,
+  sharedStepGroup: (projectId: string, groupId: string): string => {
+    // These segments disappear from the URL before the gateway can validate the id.
+    if (groupId === "" || groupId === "." || groupId === "..") {
+      const message = "groupId must be a shared step group id (tcm_ssg_…)";
+      throw new ApiError(message, 400, { success: false, message });
+    }
+    return `${endpoints.sharedStepGroups(projectId)}/${encodeURIComponent(groupId)}`;
+  },
 
   /**
    * Release Readiness: GET reads take the tool's filters as the query, PUT writes its values as the body.
