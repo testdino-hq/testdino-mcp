@@ -33,14 +33,14 @@ Every tool answers the same way.
 - **Invalid arguments**: refused before any request is made — `isError` is `true` and the text starts with `MCP error -32602: Input validation error: Invalid arguments for tool <name>:` followed by the problems (wrong type, missing required argument, value out of range or not allowed), in the same words and order as the hosted MCP. Arguments a tool does not declare are ignored.
 - **Unknown tool**: the call fails with `Tool <name> not found`.
 - **No PAT, an audit report file that cannot be read, or the network failing**: `isError` is `true` with a message saying what went wrong. A read that fails on a dropped connection is retried twice first.
-- **Destructive tools** carry `destructiveHint`, so clients that honour it ask before running them: `update_manual_test_case`, `edit_manual_test_case_data`, `update_manual_test_suite`, `unlink_automated_test`, `reorder_manual_test_cases`, `bulk_update_manual_test_cases`, `restore_manual_test_case_version`, `update_manual_test_case_comment`, `update_release`, `update_manual_run`, `update_run_test_case`, `update_session`, `quarantine_tests`, `update_quarantine`, `release_quarantine`, `set_test_critical`, `assign_test`, `set_readiness_critical` and `exclude_readiness_release_run`. Read-only tools carry `readOnlyHint`.
+- **Destructive tools** carry `destructiveHint`, so clients that honour it ask before running them: `update_manual_test_case`, `edit_manual_test_case_data`, `update_manual_test_suite`, `unlink_automated_test`, `reorder_manual_test_cases`, `bulk_update_manual_test_cases`, `restore_manual_test_case_version`, `update_manual_test_case_comment`, `update_shared_step_group`, `update_release`, `update_manual_run`, `update_run_test_case`, `update_session`, `quarantine_tests`, `update_quarantine`, `release_quarantine`, `set_test_critical`, `assign_test`, `set_readiness_critical` and `exclude_readiness_release_run`. Read-only tools carry `readOnlyHint`.
 - **A read-only token** (`tokenAccess: "read"` in `health`) can call every read tool; a tool that changes data answers `403 TOKEN_READ_ONLY` before anything is written.
 
 ## Cards in AI chats
 
 AI tools that render MCP Apps (Claude Desktop) also show some answers as a card. Each card tool names its card in `_meta.ui.resourceUri`, and the package fetches the card HTML from the TestDino MCP, so it ships no copy:
 
-- `health`, `list_testruns`, `list_testcase`, `get_run_details`, `get_run_error_clusters`, `get_testcase_details`, `get_flake_verdict`, `get_rerun_selection`, `get_ai_insights`, `rerun_test`, `list_manual_test_cases`, `list_manual_test_suites`, `list_automated_tests`, `get_manual_test_case`, `get_test_case_links`, `create_manual_test_case`, `update_manual_test_case`, `edit_manual_test_case_data`, `create_manual_test_suite`, `update_manual_test_suite`, `copy_manual_test_case`, `reorder_manual_test_cases`, `bulk_update_manual_test_cases`, `restore_manual_test_case_version`, `update_manual_test_case_comment`, `link_automated_test`, `unlink_automated_test`, `bulk_link_automated_tests`, `list_test_controls`, `get_test_controls`, `get_quarantine`, `quarantine_tests`, `update_quarantine`, `release_quarantine`, `set_test_critical`, `assign_test`, `watch_test`, `list_releases`, `get_release`, `create_release`, `update_release`, `list_manual_runs`, `get_manual_run`, `create_manual_run`, `update_manual_run`, `list_run_test_cases`, `update_run_test_case`, `list_sessions`, `get_session`, `create_session`, `update_session`, `get_org_details`, `get_project_details`, `get_pull_requests`, `get_integration_status`, `connect_integration`, `create_external_issue` and `get_external_issue`: `ui://testdino/tool/<tool>/v1`, from `GET /api/mcp/ui/tools/<tool>`.
+- `health`, `list_testruns`, `list_testcase`, `get_run_details`, `get_run_error_clusters`, `get_testcase_details`, `get_flake_verdict`, `get_rerun_selection`, `get_ai_insights`, `rerun_test`, `list_manual_test_cases`, `list_manual_test_suites`, `list_automated_tests`, `get_manual_test_case`, `get_test_case_links`, `create_manual_test_case`, `update_manual_test_case`, `edit_manual_test_case_data`, `create_manual_test_suite`, `update_manual_test_suite`, `copy_manual_test_case`, `reorder_manual_test_cases`, `bulk_update_manual_test_cases`, `restore_manual_test_case_version`, `update_manual_test_case_comment`, `list_shared_step_groups`, `get_shared_step_group`, `create_shared_step_group`, `update_shared_step_group`, `link_automated_test`, `unlink_automated_test`, `bulk_link_automated_tests`, `list_test_controls`, `get_test_controls`, `get_quarantine`, `quarantine_tests`, `update_quarantine`, `release_quarantine`, `set_test_critical`, `assign_test`, `watch_test`, `list_releases`, `get_release`, `create_release`, `update_release`, `list_manual_runs`, `get_manual_run`, `create_manual_run`, `update_manual_run`, `list_run_test_cases`, `update_run_test_case`, `list_sessions`, `get_session`, `create_session`, `update_session`, `get_org_details`, `get_project_details`, `get_pull_requests`, `get_integration_status`, `connect_integration`, `create_external_issue` and `get_external_issue`: `ui://testdino/tool/<tool>/v1`, from `GET /api/mcp/ui/tools/<tool>`.
 - `show_audit_report`: `ui://testdino/audit-report/v1`, from `GET /api/mcp/ui/audit-report` (see [show_audit_report](#show_audit_report)).
 
 The card reads the same `structuredContent` described above, so the text answer is the same with or without it. Cards never show emails, user ids, stack traces, logs, download links, shell commands, descriptions or steps. Clicking a run, a test case or an automated test opens it in TestDino; Test Controls cards open the Test Controls page on the matching tab.
@@ -88,6 +88,10 @@ The card reads the same `structuredContent` described above, so the text answer 
 - [bulk_update_manual_test_cases](#bulk_update_manual_test_cases)
 - [restore_manual_test_case_version](#restore_manual_test_case_version)
 - [update_manual_test_case_comment](#update_manual_test_case_comment)
+- [list_shared_step_groups](#list_shared_step_groups)
+- [get_shared_step_group](#get_shared_step_group)
+- [create_shared_step_group](#create_shared_step_group)
+- [update_shared_step_group](#update_shared_step_group)
 - [list_manual_test_suites](#list_manual_test_suites)
 - [create_manual_test_suite](#create_manual_test_suite)
 - [update_manual_test_suite](#update_manual_test_suite)
@@ -2513,6 +2517,8 @@ Other failures follow [Responses and errors](#responses-and-errors).
 
 ### Description
 
+For a Classic case with shared steps, `steps.classic` contains the expanded steps. Use the `blockRef` entries in `stepLayout` to locate each group and its `groupId` before editing.
+
 Read-only. Returns one case: steps, preconditions, postconditions, classification, linked issues, and its activity (comments, version history, and the results recorded for it across all manual runs). `caseId` accepts the internal `_id` or the human-readable ID such as `"TC-123"`.
 
 Call it before `update_manual_test_case`, so you see the current steps, comments and linked issues before changing them (a `steps` update replaces all steps). Version history and results are read-only records of what happened; comments and linked issues are added with `update_manual_test_case`.
@@ -2662,6 +2668,8 @@ Other failures follow [Responses and errors](#responses-and-errors).
 ### Description
 
 Write (creates a case; not destructive). Requires write permission.
+
+For Classic cases, place `{ "sharedGroupId": "<group _id>" }` between ordinary steps using an ID from [list_shared_step_groups](#list_shared_step_groups). An unknown group returns `404`. Adding an archived group or using a group in Gherkin returns `422`.
 
 - **Call `list_manual_test_suites` first.** `suiteName` must exactly match an existing suite's name (case-sensitive); it is not matched approximately.
 - `priority`, `severity`, `type`, `layer`, `behavior`, `automationStatus` and `status` take the values configured in Project Settings → Test Case Properties (the parameter descriptions list the defaults). The server checks each value against the project's list and rejects unknown values.
@@ -2846,6 +2854,7 @@ Write, marked destructive: clients that honour annotations ask before running it
 Put only the fields you want to change inside `updates`; everything else stays as it is.
 
 - **`steps` is a full replacement.** Passing `steps` overwrites all existing steps. Call `get_manual_test_case` first and send the complete new list.
+- **Keep shared steps linked.** Send `{ "sharedGroupId": "<group _id>" }` at each group position in `updates.steps`. Omitting a group or switching to Gherkin returns `409 SHARED_STEPS_IN_USE`. To intentionally drop references, send `updates.removeSharedGroups: true` with the replacement steps. This leaves the groups themselves intact.
 - **Automated-test links are not set here.** Use `link_automated_test`, `bulk_link_automated_tests` and `unlink_automated_test`; `updates.linkedTests` is refused.
 - **Test data is not changed here.** `updates.variables` and `updates.datasets` are refused; use `edit_manual_test_case_data`.
 - **Move** the case to another suite with `updates.suiteId` (from `list_manual_test_suites`).
@@ -3333,6 +3342,59 @@ Other failures follow [Responses and errors](#responses-and-errors).
 
 - **Route**: `PATCH /api/mcp/manual-tests/:projectId/test-cases/:caseId/comments/:commentId`
 - **Authentication**: Bearer PAT from `TESTDINO_PAT`
+
+---
+
+## list_shared_step_groups
+
+Find reusable Classic steps by name or status.
+
+Pass `projectId`. Filter by `status` (`active` by default, `archived` or `all`) and `search` (up to 200 characters). Pages start at 1. Set `limit` to 1-100 (default 50). Each group includes its `usageCount`. Use the group's `_id` as `sharedGroupId` in a Classic test case.
+
+**Route**: `GET /api/mcp/manual-tests/:projectId/shared-step-groups`
+
+---
+
+## get_shared_step_group
+
+See a group and the test cases that use it.
+
+Pass `projectId` and `groupId`. The response includes the 50 most recently updated cases in `usedBy` and the total in `usedByTotal`. If the usage lookup fails, the group still comes back with a warning.
+
+**Route**: `GET /api/mcp/manual-tests/:projectId/shared-step-groups/:groupId`
+
+---
+
+## create_shared_step_group
+
+Save a set of Classic steps for reuse across test cases.
+
+Requires write access. Pass `projectId`, a `name` (1-200 characters, unique among active groups ignoring case) and `steps` (1-200 Classic steps). The optional `description` accepts up to 2,000 characters. Each step needs text in at least one of `action`, `expectedResult` or `data`, with a maximum of 50,000 characters per field.
+
+```json
+{
+  "name": "create_shared_step_group",
+  "arguments": {
+    "projectId": "project_example",
+    "name": "Login",
+    "steps": [{ "action": "Sign in", "expectedResult": "Dashboard opens" }]
+  }
+}
+```
+
+**Route**: `POST /api/mcp/manual-tests/:projectId/shared-step-groups`
+
+---
+
+## update_shared_step_group
+
+Edit a group for every case that uses it, archive it or restore it.
+
+Requires write access. Pass `projectId`, `groupId` and at least one of `name`, `description`, `steps` or `status`. Check usage with [get_shared_step_group](#get_shared_step_group) and confirm the change first. Sending `steps` replaces the entire list. Changes reach every linked case shortly after saving. `affectedCount` reports how many cases are affected.
+
+Set `status` to `archived` to prevent new links while keeping existing ones, or `active` to restore the group. A name conflict on restore returns `409`. If an edit succeeds before a status change fails, check `warnings` and `data.statusChange.applied` before retrying.
+
+**Route**: `PATCH /api/mcp/manual-tests/:projectId/shared-step-groups/:groupId`
 
 ---
 

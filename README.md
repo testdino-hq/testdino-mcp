@@ -204,6 +204,13 @@ In AI tools that render MCP Apps (Claude Desktop), several of these tools also s
 72. **`list_defect_types`** - List the labels the team gives failed tests to say why they failed.
 73. **`set_defect_type`** - Label why a failed or flaky test failed in a run, or clear the label.
 
+**Shared step groups:**
+
+74. **`list_shared_step_groups`** - Find reusable Classic steps by name or status.
+75. **`get_shared_step_group`** - See a group and the test cases that use it.
+76. **`create_shared_step_group`** - Save a set of Classic steps for reuse across test cases.
+77. **`update_shared_step_group`** - Edit a group for every case that uses it, archive it or restore it.
+
 > **Ask first.** Quarantining, releasing and marking critical change what fails the build; the tools are flagged destructive so your client asks before running them.
 
 **Prompts:** `testdino_guide` (the skills guide), `fix_run` (triage a failing run into a fix plan), `fix_case` (root-cause one failing test), `fix_flake` (route a retried failure to the right kind of fix) and `optimize_swarm` (why a multi-machine run took as long as it did, and the one change that would help).
