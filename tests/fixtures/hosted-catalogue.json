@@ -1,5 +1,5 @@
 {
- "_source": "tools/list, resources/list, prompts/list, prompts/get samples, the connect-time instructions and the skills guide of the hosted MCP: testdino-hq/microservices master @ edd34d8d6 (2026-12-22), dumped in-process with the card HTML built by scripts/sync-hosted.ts. Refresh with npm run sync:hosted, never by hand.",
+ "_source": "tools/list, resources/list, prompts/list, prompts/get samples, the connect-time instructions and the skills guide of the hosted MCP: testdino-hq/microservices master @ edd34d8d6 (2026-12-22), dumped in-process with the card HTML built by scripts/sync-hosted.ts. Refresh with npm run sync:hosted, never by hand. Partial refresh: create_manual_test_case, update_manual_test_case, list_shared_step_groups, get_shared_step_group, create_shared_step_group, update_shared_step_group, their shared step cards and guide sections from microservices master @ a7c57e40c (2026-12-30); the rest is from the earlier capture.",
  "tools": [
   {
    "name": "health",
@@ -890,7 +890,7 @@
   {
    "name": "create_manual_test_case",
    "title": "Create Manual Test Case",
-   "description": "Create a new manual test case. Requires write permission. MANDATORY FIRST STEP: always call list_manual_test_suites() before this tool to get the exact suite name — suiteName must be an exact match, not approximate. Steps default to Classic format (action + expectedResult). Set testStepsDeclarationType=\"Gherkin\" if using Given/When/Then steps. Classic step shape: { action, expectedResult, data }. Gherkin step shape: { event: \"Given\"|\"When\"|\"And\"|\"Then\"|\"But\", stepDescription }. Test data: declare variables, reference each in step text as {{name}}, and give one dataset per row of values. To link issues at create, pass issues as an array of ticket keys — same rules as update_manual_test_case updates.issues; if a key does not resolve, nothing is created. Files cannot be added over MCP — tell the user to upload them in the TestDino UI. Duplicate check: if the project already has a case for the same flow, nothing is created and the result is 409 POSSIBLE_DUPLICATE with details.matches and instructions; show the matches to the user and ask whether to update the existing case, create anyway, or skip. Set allowDuplicate: true only after the user chose to create anyway. If the result is 409 SIMILAR_CASES_FOUND, nothing is created yet: compare your case with details.similar yourself, then either call again with comparedCaseIds (all are different tests) or ask the user (one is the same flow).",
+   "description": "Create a new manual test case. Requires write permission. MANDATORY FIRST STEP: always call list_manual_test_suites() before this tool to get the exact suite name — suiteName must be an exact match, not approximate. Steps default to Classic format (action + expectedResult). Set testStepsDeclarationType=\"Gherkin\" if using Given/When/Then steps. Classic step shape: { action, expectedResult, data }. Gherkin step shape: { event: \"Given\"|\"When\"|\"And\"|\"Then\"|\"But\", stepDescription }. To reuse a shared step group (list_shared_step_groups), put { sharedGroupId } among the classic steps where its steps belong; an archived group is refused. Test data: declare variables, reference each in step text as {{name}}, and give one dataset per row of values. To link issues at create, pass issues as an array of ticket keys — same rules as update_manual_test_case updates.issues; if a key does not resolve, nothing is created. Files cannot be added over MCP — tell the user to upload them in the TestDino UI. Duplicate check: if the project already has a case for the same flow, nothing is created and the result is 409 POSSIBLE_DUPLICATE with details.matches and instructions; show the matches to the user and ask whether to update the existing case, create anyway, or skip. Set allowDuplicate: true only after the user chose to create anyway. If the result is 409 SIMILAR_CASES_FOUND, nothing is created yet: compare your case with details.similar yourself, then either call again with comparedCaseIds (all are different tests) or ask the user (one is the same flow).",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -965,6 +965,10 @@
         },
         "text": {
          "type": "string"
+        },
+        "sharedGroupId": {
+         "type": "string",
+         "description": "Classic only: places this shared step group here instead of an own step"
         }
        },
        "additionalProperties": true
@@ -1149,7 +1153,7 @@
   {
    "name": "update_manual_test_case",
    "title": "Update Manual Test Case",
-   "description": "Modify an existing manual test case. Send only the fields you want to change inside the updates object — omit everything else. Requires write permission. IMPORTANT: steps is a full replacement — passing a steps array overwrites all existing steps. Always call get_manual_test_case() first to read current steps before modifying them. Files cannot be added or removed over MCP — tell the user to use the TestDino UI. Test data (variables and datasets) is not changed here: updates.variables and updates.datasets are refused — use edit_manual_test_case_data. To move the case to another suite, pass updates.suiteId (from list_manual_test_suites). To unlink issues, pass updates.removeIssues as an array of ticket keys (or { provider, displayId } objects); a key that is not linked is ignored. To add comments, pass updates.comments as an array of comment-body strings — each is appended as a new comment (PAT owner is author). Cap of 20 comments/case is enforced. To link issues, pass updates.issues as an array of ticket keys (e.g. [\"PROJ-123\",\"ENG-9\"]). Every key is looked up in the project's connected trackers (Jira and/or Linear) and must resolve in exactly one — the whole call fails with 409 INTEGRATION_NOT_CONNECTED when neither is connected (tell the user to connect Jira or Linear in Settings → Integrations), 400 naming a key that exists in both trackers (pass that entry as { \"provider\": \"jira\" | \"linear\", \"displayId\": \"KEY\" } instead of a bare string), or 400 naming the keys that do not resolve. Nothing is written unless all keys resolve. Duplicate displayIds on the case are skipped.",
+   "description": "Modify an existing manual test case. Send only the fields you want to change inside the updates object — omit everything else. Requires write permission. IMPORTANT: steps is a full replacement — passing a steps array overwrites all existing steps. Always call get_manual_test_case() first to read current steps before modifying them. Shared step groups: get_manual_test_case shows each group's place in stepLayout (kind \"blockRef\", groupId). Keep a group by sending { sharedGroupId } in its place, with only the case's own steps around it; steps leaving out any of the case's groups are refused with 409 SHARED_STEPS_IN_USE and nothing changes. Only if the user wants the group steps made the case's own, send updates.removeSharedGroups: true with the steps. Files cannot be added or removed over MCP — tell the user to use the TestDino UI. Test data (variables and datasets) is not changed here: updates.variables and updates.datasets are refused — use edit_manual_test_case_data. To move the case to another suite, pass updates.suiteId (from list_manual_test_suites). To unlink issues, pass updates.removeIssues as an array of ticket keys (or { provider, displayId } objects); a key that is not linked is ignored. To add comments, pass updates.comments as an array of comment-body strings — each is appended as a new comment (PAT owner is author). Cap of 20 comments/case is enforced. To link issues, pass updates.issues as an array of ticket keys (e.g. [\"PROJ-123\",\"ENG-9\"]). Every key is looked up in the project's connected trackers (Jira and/or Linear) and must resolve in exactly one — the whole call fails with 409 INTEGRATION_NOT_CONNECTED when neither is connected (tell the user to connect Jira or Linear in Settings → Integrations), 400 naming a key that exists in both trackers (pass that entry as { \"provider\": \"jira\" | \"linear\", \"displayId\": \"KEY\" } instead of a bare string), or 400 naming the keys that do not resolve. Nothing is written unless all keys resolve. Duplicate displayIds on the case are skipped.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -1164,7 +1168,7 @@
      "updates": {
       "type": "object",
       "additionalProperties": {},
-      "description": "Fields to update: title (alias: name), description, preconditions, postconditions, status, steps, priority, severity, type, layer, behavior, automationStatus, tags, flags, customFields, comments (array of strings to append), issues (array of ticket keys to link, resolved against the connected Jira / Linear), removeIssues (array of ticket keys to unlink), suiteId (move to this suite)…"
+      "description": "Fields to update: title (alias: name), description, preconditions, postconditions, status, steps, priority, severity, type, layer, behavior, automationStatus, tags, flags, customFields, comments (array of strings to append), issues (array of ticket keys to link, resolved against the connected Jira / Linear), removeIssues (array of ticket keys to unlink), suiteId (move to this suite), removeSharedGroups (true, with steps: replace the case's shared step groups with own steps)…"
      }
     },
     "required": [
@@ -1972,6 +1976,247 @@
      "resourceUri": "ui://testdino/tool/update_manual_test_case_comment/v1"
     },
     "ui/resourceUri": "ui://testdino/tool/update_manual_test_case_comment/v1"
+   }
+  },
+  {
+   "name": "list_shared_step_groups",
+   "title": "List Shared Step Groups",
+   "description": "List the project's shared step groups: named sets of classic steps (for example \"Log in as admin\") that many manual test cases reuse. Active groups by default, sorted by name, each with usageCount (test cases that use it). status \"archived\" or \"all\" includes archived groups; search matches the name. Use a group in a test case with a { sharedGroupId } step in create_manual_test_case or update_manual_test_case.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "description": "Project ID"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "active",
+       "archived",
+       "all"
+      ]
+     },
+     "search": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "page": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "description": "Default 50"
+     }
+    },
+    "required": [
+     "projectId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "title": "List Shared Step Groups",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://testdino/tool/list_shared_step_groups/v1"
+    },
+    "ui/resourceUri": "ui://testdino/tool/list_shared_step_groups/v1"
+   }
+  },
+  {
+   "name": "get_shared_step_group",
+   "title": "Get Shared Step Group",
+   "description": "Read one shared step group: its steps, status, and the test cases that use it (usedBy, the 50 most recently updated; usedByTotal counts all). Check usedBy before editing a group: every test case that uses it changes too.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "description": "Project ID"
+     },
+     "groupId": {
+      "type": "string",
+      "description": "Shared step group id (tcm_ssg_…) from list_shared_step_groups"
+     }
+    },
+    "required": [
+     "projectId",
+     "groupId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "title": "Get Shared Step Group",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://testdino/tool/get_shared_step_group/v1"
+    },
+    "ui/resourceUri": "ui://testdino/tool/get_shared_step_group/v1"
+   }
+  },
+  {
+   "name": "create_shared_step_group",
+   "title": "Create Shared Step Group",
+   "description": "Create a shared step group that manual test cases can reuse. Requires write permission. name (1 to 200 characters) must not match another active group in the project, ignoring case (409 otherwise). steps are classic steps { action, expectedResult, data }, 1 to 200, plain text, and every step needs some text (400 for a blank one). Then place it in test cases with a { sharedGroupId } step.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "description": "Project ID"
+     },
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "description": {
+      "type": "string",
+      "maxLength": 2000
+     },
+     "steps": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "action": {
+         "type": "string",
+         "maxLength": 50000
+        },
+        "expectedResult": {
+         "type": "string",
+         "maxLength": 50000
+        },
+        "data": {
+         "type": "string",
+         "maxLength": 50000
+        }
+       },
+       "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 200
+     }
+    },
+    "required": [
+     "projectId",
+     "name",
+     "steps"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "title": "Create Shared Step Group",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://testdino/tool/create_shared_step_group/v1"
+    },
+    "ui/resourceUri": "ui://testdino/tool/create_shared_step_group/v1"
+   }
+  },
+  {
+   "name": "update_shared_step_group",
+   "title": "Update Shared Step Group",
+   "description": "Change a shared step group. Requires write permission. name, description and steps (a full replacement, same rules as create) change the group, and every test case that uses it is updated shortly after: affectedCount says how many. Call get_shared_step_group first and tell the user how many test cases will change. status \"archived\" stops offering the group for new use (test cases that use it keep it); \"active\" restores it, 409 if an active group has taken its name. Content changes are saved before the status change; if the status change is refused after a saved edit, the answer says so in warnings.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "projectId": {
+      "type": "string",
+      "description": "Project ID"
+     },
+     "groupId": {
+      "type": "string",
+      "description": "Shared step group id (tcm_ssg_…) from list_shared_step_groups"
+     },
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "description": {
+      "type": "string",
+      "maxLength": 2000
+     },
+     "steps": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "action": {
+         "type": "string",
+         "maxLength": 50000
+        },
+        "expectedResult": {
+         "type": "string",
+         "maxLength": 50000
+        },
+        "data": {
+         "type": "string",
+         "maxLength": 50000
+        }
+       },
+       "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 200
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "active",
+       "archived"
+      ]
+     }
+    },
+    "required": [
+     "projectId",
+     "groupId"
+    ],
+    "additionalProperties": false,
+    "$schema": "http://json-schema.org/draft-07/schema#"
+   },
+   "annotations": {
+    "title": "Update Shared Step Group",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "openWorldHint": false
+   },
+   "execution": {
+    "taskSupport": "forbidden"
+   },
+   "_meta": {
+    "ui": {
+     "resourceUri": "ui://testdino/tool/update_shared_step_group/v1"
+    },
+    "ui/resourceUri": "ui://testdino/tool/update_shared_step_group/v1"
    }
   },
   {
@@ -5113,7 +5358,7 @@
    }
   }
  },
- "guideSha256": "70179dc0eaad9661937af55adb4e92e5a546b075af198ab02c502d7362630895",
+ "guideSha256": "877b1bab541c9d204016012348724dc3891c83c24c827a723a01ebe18ffb6739",
  "resources": [
   {
    "name": "testdino_skills_guide",
@@ -5476,6 +5721,62 @@
    "title": "TestDino update_manual_test_case_comment card",
    "uri": "ui://testdino/tool/update_manual_test_case_comment/v1",
    "description": "Card view of the update_manual_test_case_comment tool's answer.",
+   "mimeType": "text/html;profile=mcp-app",
+   "_meta": {
+    "ui": {
+     "csp": {},
+     "prefersBorder": false
+    },
+    "openai/widgetDomain": "https://mcp.testdino.com"
+   }
+  },
+  {
+   "name": "testdino_list_shared_step_groups_view",
+   "title": "TestDino list_shared_step_groups card",
+   "uri": "ui://testdino/tool/list_shared_step_groups/v1",
+   "description": "Card view of the list_shared_step_groups tool's answer.",
+   "mimeType": "text/html;profile=mcp-app",
+   "_meta": {
+    "ui": {
+     "csp": {},
+     "prefersBorder": false
+    },
+    "openai/widgetDomain": "https://mcp.testdino.com"
+   }
+  },
+  {
+   "name": "testdino_get_shared_step_group_view",
+   "title": "TestDino get_shared_step_group card",
+   "uri": "ui://testdino/tool/get_shared_step_group/v1",
+   "description": "Card view of the get_shared_step_group tool's answer.",
+   "mimeType": "text/html;profile=mcp-app",
+   "_meta": {
+    "ui": {
+     "csp": {},
+     "prefersBorder": false
+    },
+    "openai/widgetDomain": "https://mcp.testdino.com"
+   }
+  },
+  {
+   "name": "testdino_create_shared_step_group_view",
+   "title": "TestDino create_shared_step_group card",
+   "uri": "ui://testdino/tool/create_shared_step_group/v1",
+   "description": "Card view of the create_shared_step_group tool's answer.",
+   "mimeType": "text/html;profile=mcp-app",
+   "_meta": {
+    "ui": {
+     "csp": {},
+     "prefersBorder": false
+    },
+    "openai/widgetDomain": "https://mcp.testdino.com"
+   }
+  },
+  {
+   "name": "testdino_update_shared_step_group_view",
+   "title": "TestDino update_shared_step_group card",
+   "uri": "ui://testdino/tool/update_shared_step_group/v1",
+   "description": "Card view of the update_shared_step_group tool's answer.",
    "mimeType": "text/html;profile=mcp-app",
    "_meta": {
     "ui": {

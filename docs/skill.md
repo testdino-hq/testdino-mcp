@@ -46,6 +46,11 @@ These two rules hold for every tool in this guide, including when you reach one 
      - [bulk_update_manual_test_cases](#bulk_update_manual_test_cases)
      - [restore_manual_test_case_version](#restore_manual_test_case_version)
      - [update_manual_test_case_comment](#update_manual_test_case_comment)
+   - **Shared step groups (steps reused across test cases)**
+     - [list_shared_step_groups](#list_shared_step_groups)
+     - [get_shared_step_group](#get_shared_step_group)
+     - [create_shared_step_group](#create_shared_step_group)
+     - [update_shared_step_group](#update_shared_step_group)
    - **Automation links (manual case ↔ automated test)**
      - [list_automated_tests](#list_automated_tests)
      - [get_test_case_links](#get_test_case_links)
@@ -881,6 +886,8 @@ Shows a saved audit as a scorecard: the score and its band, where points were lo
 
 - `event` must be one of: `"Given"`, `"When"`, `"And"`, `"Then"`, `"But"`
 
+**Shared step group in the steps** (Classic only): `{ "sharedGroupId": "tcm_ssg_…" }` places that group's steps at this point, between the case's own steps. The id comes from `list_shared_step_groups`. An unknown group is refused (404), an archived one too (422), and a Gherkin case cannot use groups (422).
+
 ---
 
 ### `update_manual_test_case`
@@ -913,8 +920,11 @@ Shows a saved audit as a scorecard: the score and its band, where points were lo
 | `issues` | array | Jira ticket keys to link, e.g. `["PROJ-123"]` — every key must resolve against the project's connected Jira; 409 `INTEGRATION_NOT_CONNECTED` if Jira is not connected, 400 if a key does not resolve |
 | `removeIssues` | array | Ticket keys to unlink, e.g. `["PROJ-123"]` (or `{ provider, displayId }`). Applied before `issues`; a key that is not linked is ignored |
 | `suiteId` | string | Move the case to this suite (id from `list_manual_test_suites`) |
+| `removeSharedGroups` | boolean | Only with `steps`: `true` turns the case's shared step groups into its own steps. Without it, a `steps` list that leaves out a group the case uses is refused (see below) |
 | `attachments` | — | Not supported: a non-empty `add` or `remove`, or step `attachments`, is refused with a 400 before anything changes |
 | `customFields` | object | Updated custom fields |
+
+**Cases that use shared step groups**: `get_manual_test_case` returns the expanded steps in `steps.classic` and where each group sits in `stepLayout` (`kind: "blockRef"`, `groupId`). To change the case's own steps, send each group you keep as `{ "sharedGroupId": "<groupId>" }` in its place, with only the case's own steps around it. A `steps` list that leaves out any of them (or a switch to Gherkin) is refused with `409 SHARED_STEPS_IN_USE`, `details.groups` naming the groups left out, and nothing changes. Send `removeSharedGroups: true` only when the user wants the group steps turned into the case's own.
 
 ---
 
@@ -1044,6 +1054,50 @@ Confirm with the user before a `replace`. The answer reports `updated` and `fail
 **Required parameters**: `projectId`, `caseId`, `commentId`, `body`
 
 `commentId` is `comments[]._id` from `get_manual_test_case`. Only the comment's author can edit it (403 otherwise), so this works for comments the token owner wrote. To add a comment use `update_manual_test_case` with `updates.comments`.
+
+---
+
+### `list_shared_step_groups`
+
+**Purpose**: List the project's shared step groups: named sets of Classic steps (for example "Log in as admin") that many test cases reuse.
+
+**Required parameters**: `projectId`
+
+**Optional**: `status` (`active` default, `archived`, `all`), `search` (matches the name), `page`, `limit` (default 50)
+
+Each group carries `usageCount`, the number of test cases that use it. To use a group in a test case, put `{ "sharedGroupId": "<_id>" }` among its steps in `create_manual_test_case` or `update_manual_test_case`.
+
+---
+
+### `get_shared_step_group`
+
+**Purpose**: Read one group: its steps, status and the test cases that use it.
+
+**Required parameters**: `projectId`, `groupId`
+
+`usedBy` lists the 50 most recently updated test cases that use the group (`caseNumber`, `title`, `suiteId`); `usedByTotal` counts all of them. If that list could not be loaded, the answer says so in `warnings` and still returns the group. Read it before editing a group, and tell the user how many test cases will change.
+
+---
+
+### `create_shared_step_group`
+
+**Purpose**: Create a group of reusable Classic steps.
+
+**Required parameters**: `projectId`, `name`, `steps`
+
+**Optional**: `description` (up to 2,000 characters)
+
+`name` is 1 to 200 characters and must differ from every active group's name, ignoring case (409 otherwise). `steps` are `{ action, expectedResult, data }`, 1 to 200, plain text; a step with no text is refused (400).
+
+---
+
+### `update_shared_step_group`
+
+**Purpose**: Change a group's name, description or steps, or archive or restore it.
+
+**Required parameters**: `projectId`, `groupId`, and at least one of `name`, `description`, `steps`, `status`
+
+`steps` replaces the group's steps (same rules as create). Every test case that uses the group shows the new steps shortly after; `affectedCount` says how many. `status: "archived"` stops offering the group for new use (cases that use it keep it); `status: "active"` restores it, refused (409) if an active group has taken its name. Content changes are saved before the status change; if the status change is then refused, the answer is still a success, with `warnings` and `statusChange.applied: false`. The answer's `group` has no `usageCount` (use `get_shared_step_group`). Get the user's yes first: the change reaches every case that uses the group.
 
 ---
 
@@ -2215,6 +2269,10 @@ Project-configurable via Project Settings → Release Types, canonical lowercase
 | `bulk_update_manual_test_cases` | `projectId`, `caseIds` (+ `suiteId` and/or `tags`)                 |
 | `restore_manual_test_case_version` | `projectId`, `caseId`, `versionNumber`                          |
 | `update_manual_test_case_comment` | `projectId`, `caseId`, `commentId`, `body`                       |
+| `list_shared_step_groups`   | `projectId`                                                            |
+| `get_shared_step_group`     | `projectId`, `groupId`                                                 |
+| `create_shared_step_group`  | `projectId`, `name`, `steps`                                           |
+| `update_shared_step_group`  | `projectId`, `groupId` (+ at least one of `name`, `description`, `steps`, `status`) |
 | `list_automated_tests`      | `projectId`                                                            |
 | `get_test_case_links`       | `projectId`, `caseId`                                                  |
 | `link_automated_test`       | `projectId`, `caseId`, `pwTestId`, `fullTitle`                         |

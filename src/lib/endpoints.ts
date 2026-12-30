@@ -918,6 +918,15 @@ export const endpoints = {
   manualTestSuite: (projectId: string, suiteId: string): string =>
     `${getBaseUrl()}/api/mcp/manual-tests/${encodeURIComponent(projectId)}/test-suites/${encodeURIComponent(suiteId)}`,
 
+  sharedStepGroups: (
+    projectId: string,
+    query: Record<string, unknown> = {}
+  ): string =>
+    `${getBaseUrl()}/api/mcp/manual-tests/${encodeURIComponent(projectId)}/shared-step-groups${buildQueryString(query as Record<string, string | number | undefined>)}`,
+
+  sharedStepGroup: (projectId: string, groupId: string): string =>
+    `${endpoints.sharedStepGroups(projectId)}/${encodeURIComponent(groupId)}`,
+
   /**
    * Release Readiness: GET reads take the tool's filters as the query, PUT writes its values as the body.
    * GET /api/mcp/readiness/:projectId/<path>
