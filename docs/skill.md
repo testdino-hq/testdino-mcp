@@ -46,6 +46,11 @@ These two rules hold for every tool in this guide, including when you reach one 
      - [bulk_update_manual_test_cases](#bulk_update_manual_test_cases)
      - [restore_manual_test_case_version](#restore_manual_test_case_version)
      - [update_manual_test_case_comment](#update_manual_test_case_comment)
+   - **Shared step groups (steps reused across test cases)**
+     - [list_shared_step_groups](#list_shared_step_groups)
+     - [get_shared_step_group](#get_shared_step_group)
+     - [create_shared_step_group](#create_shared_step_group)
+     - [update_shared_step_group](#update_shared_step_group)
    - **Automation links (manual case ↔ automated test)**
      - [list_automated_tests](#list_automated_tests)
      - [get_test_case_links](#get_test_case_links)
@@ -214,7 +219,7 @@ The moment a trigger phrase is detected, your **first and immediate action** MUS
 
 **When both conditions hold (explicit TestDino + Playwright target), run the full flow**:
 
-1. `get_audit_report(action="context", projectId=..., branch="...")` — IMMEDIATE first action (read-only). Use `health()` first if you don't have a `projectId` yet.
+1. `get_audit_report(action="context", projectId=..., branch="...")` — IMMEDIATE first action (read-only). Use `health()` first if you don't have a `projectId` yet. If the answer leads with `warnings` (the project's newest run came from another runner, e.g. Maestro), follow them before anything else.
 2. Only after Step 1 returns, analyze the local Playwright code against the returned checklist and signals, and write the audit to a local markdown file (e.g. `TEST-AUDIT.md`).
 3. Show the user the findings and ask whether to save the audit to TestDino (that is when the score is computed). On a yes, or if they explicitly asked to save it ("run a TestDino audit" alone is not asking to save), call `submit_audit_report` (on a no, do not submit or ask again) with `markdownReport` (or the file contents), plus `findings`, `recommendations`, `reportName`, and the same `branch`/`scope`/`target` to submit to TestDino. Do not send or invent a `score`: TestDino computes it from the findings and returns it with a per-category `scoreBreakdown`; report the returned score to the user.
 
@@ -281,12 +286,14 @@ Call health()
 |---|---|---|
 | `by_branch` | string | Filter by git branch name |
 | `by_time_interval` | string | `'1h'`, `'1d'`, `'3d'`, `'weekly'`, `'monthly'`, `'last 5 days'`, or `'YYYY-MM-DD,YYYY-MM-DD'` |
-| `by_author` | string | Filter by commit author |
+| `by_author` | string | Filter by commit author, comma-separated for several; case-insensitive |
 | `by_commit` | string | Filter by commit hash |
 | `by_environment` | string | Filter by CI/deployment environment |
 | `by_status` | string | `passed`, `failed`, `interrupted`, `incomplete`, or `running` |
-| `search` | string | Search commit message; a number also matches the run counter and 7–40 hex characters the commit SHA prefix (`#` prefix allowed) |
+| `search` | string | Search commit message or a Maestro app version; a number matches the run counter instead of app versions, and 7–40 hex characters the commit SHA prefix (`#` prefix allowed) |
 | `by_test_case_tags` | string | Comma-separated test case tags contained in the run |
+| `by_run_tags` | string | Comma-separated run tags; a run matches if it has any of them |
+| `by_rerun` | string | `only` (just re-runs of an earlier run) or `hide` (every run except re-runs) |
 | `by_test_controls` | string | `excluded` (had quarantined failures), `critical` (a critical test passed only on retry), `any` (changed by Test Controls). Each run's `quarantine` shows what the reporter did |
 | `sort` | string | `counter_desc`, `counter_asc`, `duration_asc`, or `duration_desc` |
 | `limit` | number | Results per page. Data Handler accepts `10`, `25`, `50`, or `100` |
@@ -338,7 +345,7 @@ list_testruns() → get run IDs → get_run_details() for the specific run
 |---|---|---|
 | `status` | string | Which tests populate the clusters: `all` (default), `failed`, or `flaky` |
 
-**Response includes**: `error_clusters` (each = one error signature + its affected tests + an `error_category`), an `unclustered` bucket for blank/unfingerprintable errors, a `category_summary` rollup, and run totals. Failed/timed-out tests cluster on their final-attempt error; flaky tests cluster on the error they recovered from (pre-recovery). Categories: `assertion`, `timeout`, `element_not_found`, `network`, `filesystem`, `setup`, `other`.
+**Response includes**: `error_clusters` (each = one error signature + its affected tests + an `error_category`), an `unclustered` bucket for blank/unfingerprintable errors, a `category_summary` rollup, and run totals. Failed/timed-out tests cluster on their final-attempt error; flaky tests cluster on the error they recovered from (pre-recovery). Categories: `assertion`, `timeout`, `element_not_found`, `network`, `filesystem`, `setup`, `crash` (the app crashed or stopped responding), `other`. A run that broke outside any test (global setup, a flow file that does not parse) has no clusters; its answer then leads with `warnings` pointing to `get_run_details` → `error_messages`.
 
 **Workflow**:
 
@@ -415,7 +422,7 @@ run_selected_tests(projectId, branch, test_ids/files)
 - Never send `confirm_token` without the user's yes: it costs CI minutes.
 - The token is tied to that preview: changing the branch, workflow, picks, browsers or `on_missing`, or waiting over 30 minutes, answers `CONFIRM_TOKEN_INVALID` and starts nothing. Get a new preview and show it.
 - A retry with the same token never starts a second run. To run the same tests again later, get a new preview and a new token.
-- Refusals, each before anything starts: `NOTHING_TO_RUN`, `GITHUB_NOT_CONNECTED`, `DISPATCH_NOT_PERMITTED`, `NO_SELECTION_WORKFLOW` (no workflow declares the `testdino_selection` input), `WORKFLOW_REQUIRED` (lists them — ask the user), `AMBIGUOUS_WORKFLOW`, `UNKNOWN_WORKFLOW`, `BRANCH_NOT_FOUND`, and `CLI_UPGRADE_REQUIRED` when `files` is used but the project's CI runs a CLI older than 2.11.6 (pick by `test_ids` instead).
+- Refusals, each before anything starts: `NOTHING_TO_RUN`, `GITHUB_NOT_CONNECTED`, `DISPATCH_NOT_PERMITTED`, `NO_SELECTION_WORKFLOW` (no workflow declares the `testdino_selection` input), `WORKFLOW_REQUIRED` (lists them — ask the user), `AMBIGUOUS_WORKFLOW`, `UNKNOWN_WORKFLOW`, `BRANCH_NOT_FOUND`, `CLI_UPGRADE_REQUIRED` when `files` is used but the project's CI runs a CLI older than 2.11.6 (pick by `test_ids` instead), and `RUNNER_NOT_SUPPORTED` instead of `NO_SELECTION_WORKFLOW` when no workflow takes a selection and the project's latest run came from a runner other than Playwright or e2e (TestDino can't start its selected tests yet).
 - A token can start a limited number of these runs per project per hour; over it the answer is `429 RATE_LIMIT_EXCEEDED` with `retryAfterSeconds` — tell the user when they can try again.
 - If `warnings` says the branch could not be checked, `missing_on_branch` is not known; `on_missing` decides what happens to those tests.
 
@@ -431,7 +438,7 @@ run_selected_tests(projectId, branch, test_ids/files)
 | Approach | Parameters |
 |---|---|
 | Direct run lookup | `by_testrun_id` (single ID or comma-separated, max 20) OR single `counter` |
-| Indirect (tool resolves runs) | `by_branch`, `by_commit`, `by_author`, `by_environment`, `by_time_interval` |
+| Indirect (tool resolves runs) | `by_branch`, `by_commit`, `by_author`, `by_environment`, `by_run_tags`, `by_time_interval` |
 
 **Test case filters** (combine freely):
 | Parameter | Type | Description |
@@ -448,10 +455,15 @@ run_selected_tests(projectId, branch, test_ids/files)
 | `by_artifacts` | boolean | Has screenshots/videos |
 | `by_attempt_number` | number | Exact retry count. `0` = initial/no-retry cases (`attempt_count=1`), `1` = one retry (`attempt_count=2`) |
 | `by_pages` | number | Run-list page for cross-run lookup. MCP fetches one run-list page and uses up to 20 matching runs |
+| `summary` | boolean | With `by_status="flaky"`: only which tests are flaky and how often. See below |
 | `limit` | number | Results per page. Data Handler accepts `10`, `25`, `50`, or `100` |
 | `page` | number | Page number |
 
 **Key insight**: When you use `by_branch`, `by_commit`, etc., the tool internally finds matching test runs first and then returns their test cases. You don't need to call `list_testruns` first.
+
+**Only which tests are flaky, or a period too long for the full search**: `by_status="flaky"` with `summary=true` counts every run in the range (30 days by default, 90 at most) and returns `flaky_tests`, one line per test, most flaky first: `5/16 (+5 failed) tests/pull-request.spec.ts › sorts pull requests` means flaky in 5 of 16 recorded runs and failed in 5 more. `next_page` is there when more tests follow. It counts only tests that passed on a retry inside one run, so a count can be lower than in the full search, and it gives no ids: to explain a test, run the search without `summary`. Only `by_branch`, `by_time_interval`, `page` and `limit` work with it; any other filter is refused.
+
+**Every failed or flaky test in a period**: `by_status="flaky"` (or `"failed"`) with `by_time_interval` is one call. Runs without such a test are skipped (up to 500 runs are read), the newest 20 that have one are returned, and a warning gives the `by_testrun_id` value for the next 20 and, past those, the date to repeat the search from. `runs` holds each returned run's `counter`, `start_time`, `branch`, `commit` and `tags`, and `run_link` opens any of them in TestDino once its `{testrun_id}` is filled in: use it for the links in a report. When the question is about some runs only ("staging", "nightly"), pass `by_run_tags` instead of listing runs to pick them out. A flaky search also returns `test_run_counts` by `pw_test_id` for up to 20 tests: `ran` (passed + flaky + failed), each of those, and `skipped_or_unknown`, over every run searched, clean ones included. The flaky rate is `flaky` / `ran`; don't page through runs to count them. It finds tests that passed on retry inside one run; a test that failed every attempt in one run and passed in a later run on the same commit, branch and environment is in `flaky_across_runs` instead, on the first page, with `failed_in` and `passed_in` run ids. Those are flaky too, but are not in `items` or `total_items`. `search_coverage` says what this check covered. When `complete` is true, every matching run was read and every failed test was looked up in the later runs of its commit, so don't download the run list or the failed tests to confirm it; when it is false, `summary` names what is missing. Pass on the limits `summary` states, such as runs that lost results. `tags_differ` lists run tags only one side has: when those name a target ("staging", "production"), the two runs may have tested different systems, so do not call the test flaky from them. The test code did not change between the runs; the app under test may have, so check for a deploy or a data change before calling it a race.
 
 **Count behavior**: `total_items` is the count of filtered items returned by MCP across the selected run scope. It is not the raw unfiltered test count for the run. With `by_sentry`, it counts only the kept rows; `page`/`limit` page those kept rows and the `pagination` block totals them, so a large-run triage call sees every match wherever it sat in the run.
 **Sentry labels**: failed rows (and interrupted rows with a standing verdict on a done run) carry `sentry_label` — `app_error`, `likely_test_problem`, or `not_checked` — matching the dashboard's `categoryForTest`; runs never checked (`none`/`not_recorded`) or still `checking` carry no label and return no rows under `by_sentry`. If an `app-errors` read fails, those runs' rows are omitted with a warning instead of being labelled `not_checked`. Filter on it with `by_sentry` instead of paging every failed test of a large run; it pairs with `get_run_details`' per-run `sentry` block and `get_testcase_details`' per-test `sentry` block (which adds `verdict`, the matched error, unreported/untraced calls, and `same_as`).
@@ -512,14 +524,17 @@ run_selected_tests(projectId, branch, test_ids/files)
 - `include_instructions` — default false: the response carries short `debugging_rules`. Set true for the full procedure and the trace runbook.
 - `maxLength` — caps the markdown only. JSON is never truncated, because a cut payload would not parse and would read as a complete one.
 - `testcase_ids` — up to 10 `pw_test_id`s from one run, instead of `testcase_id`. Needs `testrun_id`. Always JSON: each test is under `tests`, with the rules and environment sent once.
+- `tests` — up to 10 `{testcase_id, testrun_id}` pairs from different runs, instead of `testcase_ids`. Always JSON: each test is under `tests`, and `environments` holds each run's environment by run id. Prefer one such call over one call per test.
 
 **What it returns**:
 
 - `verdict` — `deterministic` / `flaky` / `inconclusive`, computed from the retry attempts, with the per-attempt failure signatures behind it. It says **whether the failure repeats, never why**. Its `rules_out` names the fixes this evidence cannot support — not the cause.
 - `regression_boundary` — the last run this test passed and the first it failed, which turns "why does this fail" into "what changed between these two runs".
 - `error_message` — the full error from the first failed attempt, with repeated call-log lines collapsed, URL query strings hidden, and capped at 2,000 characters.
-- `artifacts` — download links for the trace, error-context, and the expected/actual/diff images on a visual failure. `omitted_artifacts` names what is stored but left out (video, screenshot); `get_testcase_details` links those. Minutes-scale; call again for fresh ones rather than treating an expired link as a missing artifact.
+- `page_at_failure` — what the page showed when the test failed (`snapshot`), from the first failed attempt's error-context: alerts, dialogs, headings, open menus and whatever the error names come first, menus and wrappers are left out. `[hidden]` stands for what was typed into a form field. Read it before downloading anything. A `note` says when lines did not fit or were cut short, when the page was blank, when only the checked element may have been saved, or when no snapshot was saved.
+- `artifacts` — download links for the trace, error-context when `page_at_failure` does not already hold all of it, and the expected/actual/diff images on a visual failure. A retry that failed the same way adds no second link to the same artifact; a flaky test keeps the failing and the passing trace, to compare. `omitted_artifacts` names what is stored but left out (those retries, video, screenshot, the Sentry note); `get_testcase_details` links those. Several tests in one call carry no links, because those would expire before use: `omitted_artifacts` names the files, and `links_note` says which call links them. Minutes-scale; call again for fresh ones rather than treating an expired link as a missing artifact.
 - `environment` — branch, commit, author, CI provider, OS, browsers.
+- `advice` — several tests in one call only: what each `verdict` rules out and how to read each `regression_boundary` state, sent once instead of on every test.
 - `debugging_rules` — the short root-cause procedure. With `include_instructions=true`, `debugging_prompt` and `trace_runbook` replace it.
 - `warnings` — **read these first**. They come first in the response for that reason. If nothing matched your identifier, there is no `verdict` at all, and the warning says so.
 
@@ -559,7 +574,7 @@ An unchanged error means the fix missed, not that the test is flaky.
 
 ### `debug_testcase`
 
-**Purpose**: AI-assisted root cause analysis using historical failure data. For a failing test, start at `get_debug_evidence` instead — this returns the history without the verdict, the artifacts, or the boundary. Reach for it when you specifically want the long execution timeline or `ai_fixes`.
+**Purpose**: Root cause analysis using historical failure data. For a failing test, start at `get_debug_evidence` instead — this returns the history without the verdict, the artifacts, or the boundary. Reach for it when you specifically want the long execution timeline.
 
 **Required parameters**: `projectId` + (`testcase_id` or `testcase_name`)
 
@@ -568,12 +583,14 @@ An unchanged error means the fix missed, not that the test is flaky.
 - `testcase_id` — the test's `pw_test_id`. Exact, so it wins over `testcase_name` and `suite_file_path`; prefer it whenever you hold one.
 - `suite_file_path` — the spec file path for the test. Pass it with `testcase_name` when the title is shared across files; a path with leading folders or only the file name also matches.
 - `playwright_project` — the Playwright project name (e.g. `chromium`). Pass it with `testcase_name` when the same test runs under several projects. Without it such a title returns `409 AMBIGUOUS_IDENTITY` with `candidates`, each naming its Playwright `project` — call again with `playwright_project` set to the one you mean, or `testcase_id` set to its `pw_test_id`.
-- `include_ai_insights` — attach AI recommendations + quick fixes for this test under `ai_fixes` (targets the latest failing execution unless `testrun_id` is set). Poll `get_ai_insights(testrun_id, testcase_id)` if a section is still `in_progress`.
-- `testrun_id` — targets one run: the `sentry` verdict block comes from this run, and with `include_ai_insights` the `ai_fixes` analysis does too. Omit it to use the most recent failing (or flaky) execution.
+- `by_time_interval` — `7d`, `weekly`, `monthly` or `YYYY-MM-DD,YYYY-MM-DD`. `counts`, `executions` and `sentry` then cover exactly the runs in that range, while `summary` stays 90 days (up to 500; `executions_meta.truncated` says when there were more). Without it: the newest 100 runs of the last 90 days.
+- `testrun_id` — targets one run: the `sentry` verdict block comes from this run. Omit it to use the most recent failing (or flaky) execution.
 
 **What it returns**:
 
-- Historical execution data across many test runs
+- `historical_data.counts` — runs that passed, were flaky, failed, or were skipped. Quote these instead of counting rows
+- `historical_data.executions`, newest first — one row per run that failed, was flaky or needed a retry; clean passes in a row are one entry with `runs`, `newest`, `oldest` and, per branch, `runs` and `newest_run_id` (the last pass on that branch)
+- `historical_data.errors` — each error text once, keyed by the `error_fingerprint` on the rows
 - Failure patterns (error types, frequency, browsers affected)
 - Common error messages and code locations
 - A `sentry` block — the Sentry verdict for the execution this analysis targets — naming its `testrun_id` and carrying `label` (`app_error` = matched error/repeat/related/unreported 5xx, `likely_test_problem` = checked with no app error, `not_checked` = untraced/no tracking/error), `verdict`, `error`, `unreported`, `untraced`, and `same_as`
@@ -662,7 +679,7 @@ get_trace_analysis(projectId, testcase_id="<pw_test_id>", testrun_id="<the run b
 
 ### `get_ai_insights`
 
-**Purpose**: TestDino's AI Insights at three levels — project, run, and single test case. One tool; the level is inferred from which ids you pass.
+**Purpose**: TestDino's AI Insights for the whole project or one run. One tool; pass `testrun_id` for a run, leave it out for the project.
 
 **Required parameters**: `projectId`
 
@@ -670,38 +687,37 @@ get_trace_analysis(projectId, testcase_id="<pw_test_id>", testrun_id="<the run b
 
 | Parameter                    | Level   | Returns                                                                                        |
 | ---------------------------- | ------- | ---------------------------------------------------------------------------------------------- |
-| _(none besides `projectId`)_ | project | Per-category failure counts (flaky / bug / ui_change / unknown) with the top offenders in each |
-| `testrun_id`                 | run     | AI failure categorization, failure clusters, the error-analysis table, and the LLM run summary |
-| `testrun_id` + `testcase_id` | case    | Recommendations (investigation/remediation steps) + quick fixes (concrete fixes, often code)   |
+| _(none besides `projectId`)_ | project | Failed and flaky results counted by error type, with the most affected tests in each          |
+| `testrun_id`                 | run     | Failure clusters, the error-analysis table, and the LLM run summary                            |
 
 - Project overview also accepts `environment`, `dateRange` (e.g. `"7d"`, `"30d"`), `fromDate`, `toDate` (YYYY-MM-DD).
-- `testcase_id` requires `testrun_id`. Passing `testcase_id` alone returns `TESTRUN_ID_REQUIRED` — for the latest failing execution of a case instead, use `debug_testcase(include_ai_insights=true)`.
+- For one failing test, use `get_debug_evidence`; this tool has no single-test mode.
 
 **The two ways to reach AI insights**:
 
-- **This tool** — insight-only, no run/case payload. Best when the user just wants the AI analysis, and as the **poll target** while a lazily-generated block is still processing.
-- **Enrichment flags** — `get_run_details(include_ai_insights=true)` attaches the run block under `ai_insights`; `debug_testcase(include_ai_insights=true)` attaches the case block under `ai_fixes`. Best when you are already fetching that payload.
+- **This tool** — insight-only, no run payload. Best when the user just wants the AI analysis, and as the **poll target** while a lazily-generated block is still processing.
+- **Enrichment flag** — `get_run_details(include_ai_insights=true)` attaches the run block under `ai_insights`. Best when you are already fetching that payload.
 
 **Critical rules**:
 
-- **AI payloads are generated lazily.** A section may report `not_generated` / `queued` / `processing` / `failed` before `completed` (case-mode `ai_fixes` report `in_progress` instead of `processing`). On a pending status, **poll `get_ai_insights` every few seconds** — do not re-call the heavy `get_run_details` / `debug_testcase`. The block's `note` names the exact poll target: run → `get_ai_insights(testrun_id)`, case → `get_ai_insights(testrun_id, testcase_id)`.
+- **Run sections are generated lazily.** A section may report `not_generated` / `queued` / `processing` / `failed` before `completed`. On a pending status, **poll `get_ai_insights(testrun_id)` every few seconds** — do not re-call the heavy `get_run_details`.
 - **Sections degrade independently.** A section that fails downstream comes back as `{ status: "unavailable", statusCode, error }`; the rest of the block is still valid. A 5xx or timeout is transient (retry once via `get_ai_insights`); a 4xx (bad ids) is terminal. Report what you have; do not treat one unavailable section as a total failure.
 - **Requires AI features enabled** for the project (Settings → AI). If off, sections return a terminal `disabled` status — surface it and do not poll, rather than reporting empty insights as "no problems found".
-- **Older runs need a wider window.** Project overview defaults to a 7-day window; if it returns `not_generated` for a project whose runs are older, retry with `dateRange="30d"` (or a custom `fromDate`/`toDate`).
+- **An unmapped environment is not a clean project.** `metadata.filterStatus: "missing_branch_mapping"` means no branch maps to that `environment` (names are case-sensitive): check the name with `get_project_details`, and never report it as "no failures".
+- **Older runs need a wider window.** Otherwise, project overview defaults to a 7-day window; if `errorTypes` is empty for a project whose runs are older, retry with `dateRange="30d"` (or a custom `fromDate`/`toDate`).
 
 **When to call**:
 
 - "What should we fix first?" → project overview.
 - "Analyse / triage this run." → run mode.
-- "How do I fix this test?" → case mode.
+- "How do I fix this test?" → `get_debug_evidence`, not this tool.
 - As the poll target after an `include_ai_insights` block reported `processing`.
 
 **Pattern**:
 
 ```
-get_ai_insights(projectId)                                  → project overview: worst categories + offenders
+get_ai_insights(projectId)                                  → project overview: largest error types + most affected tests
 get_ai_insights(projectId, testrun_id)                      → run analysis; if a section is "processing", poll this same call
-get_ai_insights(projectId, testrun_id, testcase_id)         → that case's recommendations + quick fixes
 ```
 
 ---
@@ -881,6 +897,8 @@ Shows a saved audit as a scorecard: the score and its band, where points were lo
 
 - `event` must be one of: `"Given"`, `"When"`, `"And"`, `"Then"`, `"But"`
 
+**Shared step group in the steps** (Classic only): `{ "sharedGroupId": "tcm_ssg_…" }` places that group's steps at this point, between the case's own steps. The id comes from `list_shared_step_groups`. An unknown group is refused (404), an archived one too (422), and a Gherkin case cannot use groups (422).
+
 ---
 
 ### `update_manual_test_case`
@@ -913,8 +931,11 @@ Shows a saved audit as a scorecard: the score and its band, where points were lo
 | `issues` | array | Jira ticket keys to link, e.g. `["PROJ-123"]` — every key must resolve against the project's connected Jira; 409 `INTEGRATION_NOT_CONNECTED` if Jira is not connected, 400 if a key does not resolve |
 | `removeIssues` | array | Ticket keys to unlink, e.g. `["PROJ-123"]` (or `{ provider, displayId }`). Applied before `issues`; a key that is not linked is ignored |
 | `suiteId` | string | Move the case to this suite (id from `list_manual_test_suites`) |
+| `removeSharedGroups` | boolean | Only with `steps`: `true` turns the case's shared step groups into its own steps. Without it, a `steps` list that leaves out a group the case uses is refused (see below) |
 | `attachments` | — | Not supported: a non-empty `add` or `remove`, or step `attachments`, is refused with a 400 before anything changes |
 | `customFields` | object | Updated custom fields |
+
+**Cases that use shared step groups**: `get_manual_test_case` returns the expanded steps in `steps.classic` and where each group sits in `stepLayout` (`kind: "blockRef"`, `groupId`). To change the case's own steps, send each group you keep as `{ "sharedGroupId": "<groupId>" }` in its place, with only the case's own steps around it. A `steps` list that leaves out any of them (or a switch to Gherkin) is refused with `409 SHARED_STEPS_IN_USE`, `details.groups` naming the groups left out, and nothing changes. Send `removeSharedGroups: true` only when the user wants the group steps turned into the case's own.
 
 ---
 
@@ -1044,6 +1065,50 @@ Confirm with the user before a `replace`. The answer reports `updated` and `fail
 **Required parameters**: `projectId`, `caseId`, `commentId`, `body`
 
 `commentId` is `comments[]._id` from `get_manual_test_case`. Only the comment's author can edit it (403 otherwise), so this works for comments the token owner wrote. To add a comment use `update_manual_test_case` with `updates.comments`.
+
+---
+
+### `list_shared_step_groups`
+
+**Purpose**: List the project's shared step groups: named sets of Classic steps (for example "Log in as admin") that many test cases reuse.
+
+**Required parameters**: `projectId`
+
+**Optional**: `status` (`active` default, `archived`, `all`), `search` (matches the name), `page`, `limit` (default 50)
+
+Each group carries `usageCount`, the number of test cases that use it. To use a group in a test case, put `{ "sharedGroupId": "<_id>" }` among its steps in `create_manual_test_case` or `update_manual_test_case`.
+
+---
+
+### `get_shared_step_group`
+
+**Purpose**: Read one group: its steps, status and the test cases that use it.
+
+**Required parameters**: `projectId`, `groupId`
+
+`usedBy` lists the 50 most recently updated test cases that use the group (`caseNumber`, `title`, `suiteId`); `usedByTotal` counts all of them. If that list could not be loaded, the answer says so in `warnings` and still returns the group. Read it before editing a group, and tell the user how many test cases will change.
+
+---
+
+### `create_shared_step_group`
+
+**Purpose**: Create a group of reusable Classic steps.
+
+**Required parameters**: `projectId`, `name`, `steps`
+
+**Optional**: `description` (up to 2,000 characters)
+
+`name` is 1 to 200 characters and must differ from every active group's name, ignoring case (409 otherwise). `steps` are `{ action, expectedResult, data }`, 1 to 200, plain text; a step with no text is refused (400).
+
+---
+
+### `update_shared_step_group`
+
+**Purpose**: Change a group's name, description or steps, or archive or restore it.
+
+**Required parameters**: `projectId`, `groupId`, and at least one of `name`, `description`, `steps`, `status`
+
+`steps` replaces the group's steps (same rules as create). Every test case that uses the group shows the new steps shortly after; `affectedCount` says how many. `status: "archived"` stops offering the group for new use (cases that use it keep it); `status: "active"` restores it, refused (409) if an active group has taken its name. Content changes are saved before the status change; if the status change is then refused, the answer is still a success, with `warnings` and `statusChange.applied: false`. The answer's `group` has no `usageCount` (use `get_shared_step_group`). Get the user's yes first: the change reaches every case that uses the group.
 
 ---
 
@@ -1480,7 +1545,7 @@ A filter the view cannot apply is rejected, not ignored. Quarantine settings (bu
 
 ### `get_test_controls`
 
-**Purpose**: One test's assignee, critical flag, watch state and active quarantine, plus `affectedRuns` — runs from the last 90 days a quarantine kept from failing (`excluded`) and runs it failed by passing only on retry while critical (`critical`).
+**Purpose**: One test's assignee, critical flag, watch state and active quarantine, plus `affectedRuns` — runs from the last 90 days a quarantine kept from failing (`excluded`) and runs it failed by passing only on retry while critical (`critical`). `total` counts runs; `failures` counts each browser separately, and each listed run names its browsers in `platforms`.
 
 **Required parameters**: `projectId`, `testcase_id` (the Playwright test id from `list_testcase`)
 
@@ -1490,7 +1555,7 @@ If `warnings` is present, a runs list could not be loaded and is `null` — say 
 
 ### `get_quarantine`
 
-**Purpose**: One quarantine — reason, assignee, end date, coverage, state, its full history (`events`), and `coveredRuns`.
+**Purpose**: One quarantine — reason, assignee, end date, coverage, state, its full history (`events`), and `coveredRuns` — runs from the last 90 days it kept this test from failing, with the same `total`, `failures` and `platforms` as `get_test_controls`.
 
 **Required parameters**: `projectId`, `quarantine_id` (from `list_test_controls`)
 
@@ -1558,13 +1623,13 @@ For more than a few tests, run with `dry_run: true` first and show the user the 
 
 ### `get_org_details`
 
-**Purpose**: Answer plan and quota questions for one organization — which plan, how many executions are left, when they reset, what happens when they run out, whether more can be bought, and seats and projects used against the plan (`limits`; `limit: null` means unlimited) — plus the projects this token can see and per-project test health.
+**Purpose**: Answer plan and quota questions for one organization — which plan, how many executions are left, when they reset, what happens when they run out, how to get more, and seats and projects used against the plan (`limits`; `limit: null` means unlimited) — plus the projects this token can see and per-project test health.
 
 **Required parameters**: `orgId` (from `health`). Optional: `window` (7, 30 or 90 days of health; default 30).
 
 **When to use**: the user asks about their plan, executions, limits, billing period, top-ups, or "why did my runs stop appearing". Relay `quota.message` as written — it is TestDino's answer for that quota state and the next step.
 
-**Reading the answer**: a section shaped `{status: "unavailable"}` means that read failed — say it could not be checked, never "none" or "zero". `topUps.offer.offered: false` means extra executions are not sold right now; `topUps.active` lists top-ups already paid for, which still raise the limit. `plan.status: "created"` is an unpaid checkout: the org is on Free until it is paid (`plan.pendingCheckout`). A token covering only some projects gets only those projects and no org-wide totals. Buying executions or changing the plan happens on the billing page, never through a tool.
+**Reading the answer**: a section shaped `{status: "unavailable"}` means that read failed — say it could not be checked, never "none" or "zero". Extra executions are no longer sold; `topUps.active` lists top-ups already paid for, which still raise the limit until they expire. `plan.status: "created"` is an unpaid checkout: the org is on Free until it is paid (`plan.pendingCheckout`). `plan.status: "suspended"` (a payment failed) or `"paused"` also means Free limits until it is paid or resumed; `plan.heldPlan.tier` is the plan it returns to. A token covering only some projects gets only those projects and no org-wide totals. Changing the plan happens on the billing page, never through a tool.
 
 ---
 
@@ -2215,6 +2280,10 @@ Project-configurable via Project Settings → Release Types, canonical lowercase
 | `bulk_update_manual_test_cases` | `projectId`, `caseIds` (+ `suiteId` and/or `tags`)                 |
 | `restore_manual_test_case_version` | `projectId`, `caseId`, `versionNumber`                          |
 | `update_manual_test_case_comment` | `projectId`, `caseId`, `commentId`, `body`                       |
+| `list_shared_step_groups`   | `projectId`                                                            |
+| `get_shared_step_group`     | `projectId`, `groupId`                                                 |
+| `create_shared_step_group`  | `projectId`, `name`, `steps`                                           |
+| `update_shared_step_group`  | `projectId`, `groupId` (+ at least one of `name`, `description`, `steps`, `status`) |
 | `list_automated_tests`      | `projectId`                                                            |
 | `get_test_case_links`       | `projectId`, `caseId`                                                  |
 | `link_automated_test`       | `projectId`, `caseId`, `pwTestId`, `fullTitle`                         |
@@ -2295,6 +2364,7 @@ Project-configurable via Project Settings → Release Types, canonical lowercase
 | `"TOKEN_READ_ONLY"` | A tool that changes data was called with a read-only token | Do not retry. Tell the user to create a read-and-write token in Settings → Personal access tokens |
 | `"CONFIRM_TOKEN_INVALID"` | `run_selected_tests` arguments differ from the preview, or it is over 30 minutes old; nothing started | Get a new preview, show it and ask again |
 | `"CLI_UPGRADE_REQUIRED"` | `run_selected_tests` with `files` on a CLI that is too old | Pick tests with `test_ids`, or ask the user to upgrade the CLI |
+| `"RUNNER_NOT_SUPPORTED"` | `run_selected_tests` with no selection workflow, on a project whose latest run came from another test runner | Tell the user to run those tests with that runner; nothing was started |
 | `"RATE_LIMIT_EXCEEDED"` | `run_selected_tests` started too many CI runs in this project this hour | Wait `retryAfterSeconds`, and tell the user when they can try again |
 | `"TEST_CONTROLS_CRITICAL"` | `set_readiness_critical` with `false` on a test critical in Test Controls | Tell the user to change it in Test Controls |
 | `"NOT_TRIAGEABLE"` | `set_defect_type` on a test that passed in that run | Check the run and the test; only failed or flaky tests take a label |

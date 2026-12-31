@@ -37,6 +37,8 @@ interface ListTestCasesArgs {
   by_environment?: string;
   by_author?: string;
   by_commit?: string;
+  by_run_tags?: string;
+  summary?: boolean;
   page?: number;
 }
 
@@ -63,6 +65,8 @@ interface ListTestCasesParams {
   by_environment?: string;
   by_author?: string;
   by_commit?: string;
+  by_run_tags?: string;
+  summary?: boolean;
   page?: number;
 }
 
@@ -148,6 +152,12 @@ export async function handleListTestCases(args?: ListTestCasesArgs) {
     }
     if (args?.by_commit) {
       params.by_commit = String(args.by_commit);
+    }
+    if (args?.by_run_tags) {
+      params.by_run_tags = String(args.by_run_tags);
+    }
+    if (args?.summary === true) {
+      params.summary = true;
     }
     if (args?.page !== undefined) {
       params.page = Number(args.page);

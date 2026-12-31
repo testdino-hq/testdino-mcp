@@ -40,8 +40,8 @@ Each entry in \`error_clusters\` is a set of tests that failed the same way, wit
 2. Report the true scope before proposing work.
 \`test_count\` is always the real number of affected tests. The embedded \`tests\` list is capped: when \`tests_truncated\` is true you are seeing a sample, not the full set, and when the response's \`truncated\` flag is true the run itself had more cases than were read. Say so explicitly in your plan. Never present a capped list as the complete picture.
 
-3. Add the run's AI categorization.
-Call get_ai_insights(projectId='${quoteIdentifier(args.projectId)}', testrun_id=<run>) for the run-level analysis — failure categorization, the error table, and the written summary. Use it to label and order the clusters. Do NOT call get_ai_insights per test case here: case-level analysis is generated on demand per case, so requesting it for every failure in a run multiplies cost by the failure count. Case-level analysis belongs in the per-case workflow, one test at a time.
+3. Add the run's AI analysis.
+Call get_ai_insights(projectId='${quoteIdentifier(args.projectId)}', testrun_id=<run>) for the error table and the written summary. Use it to order the clusters. Call it once for the run, never per test.
 
 4. Order the plan by leverage.
 Rank clusters by \`test_count\` descending — the largest cluster is usually one defect closing many tests, and is worth fixing before a one-off failure. Call out any cluster whose category suggests an environment or configuration cause rather than a test defect, since those often close an entire cluster with no test changes at all.

@@ -347,3 +347,228 @@ describe("MCP Apps audit card", () => {
     ).rejects.toThrow(/Resource unavailable/);
   });
 });
+
+describe("shared step groups", () => {
+  const groupId = "tcm_ssg_0123456789abcdef01234567";
+  const base = "/api/mcp/manual-tests/project_x/shared-step-groups";
+  const group = {
+    name: "Login",
+    steps: [{ action: "Sign in", expectedResult: "Dashboard", data: "user" }],
+  };
+
+  it("lists groups with encoded filters and no request body", async () => {
+    const fetchMock = respond(200, { data: [] });
+    await client.callTool({
+      name: "list_shared_step_groups",
+      arguments: {
+        projectId: P,
+        status: "all",
+        search: "a & b",
+        page: 2,
+        limit: 100,
+      },
+    });
+    const [url, options] = fetchMock.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(new URL(url).pathname).toBe(base);
+    expect(Object.fromEntries(new URL(url).searchParams)).toEqual({
+      status: "all",
+      search: "a & b",
+      page: "2",
+      limit: "100",
+    });
+    expect(options.method).toBe("GET");
+    expect(options.body).toBeUndefined();
+  });
+
+  it.each(["", ".", ".."])(
+    "refuses group id %j before URL normalization can change the route",
+    async (invalidId) => {
+      const fetchMock = respond(200, {});
+      for (const name of [
+        "get_shared_step_group",
+        "update_shared_step_group",
+      ]) {
+        const result = await client.callTool({
+          name,
+          arguments: {
+            projectId: P,
+            groupId: invalidId,
+            ...(name === "update_shared_step_group"
+              ? { status: "archived" }
+              : {}),
+          },
+        });
+        expect(result.isError).toBe(true);
+        expect(result.structuredContent).toEqual({
+          statusCode: 400,
+          success: false,
+          message: "groupId must be a shared step group id (tcm_ssg_…)",
+        });
+      }
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
+  );
+
+  it("encodes the group id and keeps usage details", async () => {
+    const body = {
+      success: true,
+      data: { usedBy: [{ id: "TC-1" }], usedByTotal: 51 },
+    };
+    const fetchMock = respond(200, body);
+    const result = await client.callTool({
+      name: "get_shared_step_group",
+      arguments: { projectId: P, groupId: "g/1" },
+    });
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringContaining(base + "/g%2F1"),
+      expect.objectContaining({ method: "GET" })
+    );
+    expect(result.structuredContent).toEqual(body);
+  });
+
+  it.each([
+    ["create_shared_step_group", "POST", base, group],
+    ["update_shared_step_group", "PATCH", base + "/" + groupId, group],
+    [
+      "update_shared_step_group",
+      "PATCH",
+      base + "/" + groupId,
+      { status: "archived" },
+    ],
+    [
+      "update_shared_step_group",
+      "PATCH",
+      base + "/" + groupId,
+      { status: "active" },
+    ],
+  ] as const)(
+    "routes %s with %s and only the changes in the body (%#)",
+    async (name, method, path, changes) => {
+      const fetchMock = respond(200, { success: true });
+      const ids =
+        method === "POST" ? { projectId: P } : { projectId: P, groupId };
+      await client.callTool({ name, arguments: { ...ids, ...changes } });
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringMatching(path + "$"),
+        expect.objectContaining({ method })
+      );
+      expect(sentBody(fetchMock)).toEqual(changes);
+    }
+  );
+
+  it("preserves a saved edit and its archive warning", async () => {
+    const body = {
+      success: true,
+      warnings: ["Archive refused"],
+      data: {
+        affectedCount: 2,
+        statusChange: { status: "archived", applied: false, statusCode: 403 },
+      },
+    };
+    const fetchMock = respond(200, body);
+    const result = await client.callTool({
+      name: "update_shared_step_group",
+      arguments: { projectId: P, groupId, name: "Login", status: "archived" },
+    });
+    expect(sentBody(fetchMock)).toEqual({ name: "Login", status: "archived" });
+    expect(result.structuredContent).toEqual(body);
+  });
+
+  it.each([
+    ["list_shared_step_groups", { limit: 101 }],
+    ["get_shared_step_group", {}],
+    ["create_shared_step_group", { name: "Login", steps: [] }],
+    [
+      "create_shared_step_group",
+      { name: "Login", steps: Array(201).fill({ action: "Step" }) },
+    ],
+    ["update_shared_step_group", { groupId, status: "deleted" }],
+  ] as const)(
+    "rejects invalid %s input before HTTP (%#)",
+    async (name, args) => {
+      const fetchMock = respond(200, {});
+      const result = await client.callTool({
+        name,
+        arguments: { projectId: P, ...args },
+      });
+      expect(result.isError).toBe(true);
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([
+    ["create_shared_step_group", group],
+    ["update_shared_step_group", { groupId, status: "archived" }],
+  ] as const)("returns the read-only refusal for %s", async (name, args) => {
+    respond(403, { success: false, error: "TOKEN_READ_ONLY" });
+    const result = await client.callTool({
+      name,
+      arguments: { projectId: P, ...args },
+    });
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toMatchObject({
+      statusCode: 403,
+      error: "TOKEN_READ_ONLY",
+    });
+  });
+
+  it("keeps shared references between ordinary steps on create and update", async () => {
+    const steps = [
+      { action: "Open" },
+      { sharedGroupId: groupId },
+      { action: "Close" },
+    ];
+    const create = respond(201, { success: true });
+    await client.callTool({
+      name: "create_manual_test_case",
+      arguments: { projectId: P, title: "Access", suiteName: "Smoke", steps },
+    });
+    expect(sentBody(create).steps).toEqual(steps);
+    const update = respond(200, { success: true });
+    await client.callTool({
+      name: "update_manual_test_case",
+      arguments: { projectId: P, caseId: "TC-1", updates: { steps } },
+    });
+    expect(sentBody(update).updates).toEqual({ steps });
+  });
+
+  it("keeps the block reference alongside expanded steps when reading a case", async () => {
+    const data = {
+      stepLayout: [{ kind: "blockRef", groupId }],
+      steps: { classic: group.steps },
+    };
+    respond(200, { success: true, data });
+    const result = await client.callTool({
+      name: "get_manual_test_case",
+      arguments: { projectId: P, caseId: "TC-1" },
+    });
+    expect(result.structuredContent).toEqual({ success: true, data });
+  });
+
+  it("keeps the conflict when a group is omitted and forwards explicit removal", async () => {
+    const steps = [{ action: "Open" }];
+    const ids = { projectId: P, caseId: "TC-1" };
+    const name = "update_manual_test_case";
+    const conflict = {
+      success: false,
+      code: "SHARED_STEPS_IN_USE",
+      details: { groups: [{ id: groupId, name: "Login" }] },
+    };
+    respond(409, conflict);
+    const result = await client.callTool({
+      name,
+      arguments: { ...ids, updates: { steps } },
+    });
+    expect(result.structuredContent).toMatchObject({
+      statusCode: 409,
+      ...conflict,
+    });
+    const update = respond(200, { success: true });
+    const updates = { steps, removeSharedGroups: true };
+    await client.callTool({ name, arguments: { ...ids, updates } });
+    expect(sentBody(update).updates).toEqual(updates);
+  });
+});

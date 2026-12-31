@@ -173,6 +173,14 @@ import {
   handleRestoreManualTestCaseVersion,
   updateManualTestCaseCommentTool,
   handleUpdateManualTestCaseComment,
+  listSharedStepGroupsTool,
+  handleListSharedStepGroups,
+  getSharedStepGroupTool,
+  handleGetSharedStepGroup,
+  createSharedStepGroupTool,
+  handleCreateSharedStepGroup,
+  updateSharedStepGroupTool,
+  handleUpdateSharedStepGroup,
   editManualTestCaseDataTool,
   handleEditManualTestCaseData,
   updateManualTestSuiteTool,
@@ -298,7 +306,7 @@ export function createServer(): Server {
   const server = new Server(
     {
       name: "@testdino/mcp",
-      version: "2.3.0",
+      version: "2.4.0",
     },
     {
       capabilities: {
@@ -342,6 +350,10 @@ export function createServer(): Server {
     bulkUpdateManualTestCasesTool,
     restoreManualTestCaseVersionTool,
     updateManualTestCaseCommentTool,
+    listSharedStepGroupsTool,
+    getSharedStepGroupTool,
+    createSharedStepGroupTool,
+    updateSharedStepGroupTool,
     listReleasesTool,
     getReleaseTool,
     createReleaseTool,
@@ -631,6 +643,22 @@ export function createServer(): Server {
       return await handleUpdateManualTestCaseComment(
         args as Record<string, unknown>
       );
+    }
+
+    if (name === "list_shared_step_groups") {
+      return await handleListSharedStepGroups(args as Record<string, unknown>);
+    }
+
+    if (name === "get_shared_step_group") {
+      return await handleGetSharedStepGroup(args as Record<string, unknown>);
+    }
+
+    if (name === "create_shared_step_group") {
+      return await handleCreateSharedStepGroup(args as Record<string, unknown>);
+    }
+
+    if (name === "update_shared_step_group") {
+      return await handleUpdateSharedStepGroup(args as Record<string, unknown>);
     }
 
     if (name === "edit_manual_test_case_data") {

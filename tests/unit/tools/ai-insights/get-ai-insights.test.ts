@@ -60,30 +60,6 @@ describe("handleGetAiInsights", () => {
     expect(url).not.toContain("testcase_id");
   });
 
-  it("case mode forwards both testrun_id and testcase_id", async () => {
-    mockFetchSuccess({ testRunId: "run-1", testCaseId: "pw-abc" });
-
-    await handleGetAiInsights(
-      createArgs({
-        projectId: "proj-1",
-        testrun_id: "run-1",
-        testcase_id: "pw-abc",
-      }) as never
-    );
-
-    const url = getLastFetchUrl();
-    expect(url).toContain("testrun_id=run-1");
-    expect(url).toContain("testcase_id=pw-abc");
-  });
-
-  it("rejects case mode when testrun_id is missing (mirrors gateway guard)", async () => {
-    await expect(
-      handleGetAiInsights(
-        createArgs({ projectId: "proj-1", testcase_id: "pw-abc" }) as never
-      )
-    ).rejects.toThrow("Case mode needs both testrun_id and testcase_id");
-  });
-
   it("wraps an API failure with context", async () => {
     mockFetchError(500, "boom");
 

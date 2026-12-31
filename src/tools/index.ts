@@ -98,6 +98,22 @@ export {
   handleUpdateManualTestCaseComment,
 } from "./manual-testcases/update-manual-test-case-comment.js";
 export {
+  listSharedStepGroupsTool,
+  handleListSharedStepGroups,
+} from "./manual-testcases/list-shared-step-groups.js";
+export {
+  getSharedStepGroupTool,
+  handleGetSharedStepGroup,
+} from "./manual-testcases/get-shared-step-group.js";
+export {
+  createSharedStepGroupTool,
+  handleCreateSharedStepGroup,
+} from "./manual-testcases/create-shared-step-group.js";
+export {
+  updateSharedStepGroupTool,
+  handleUpdateSharedStepGroup,
+} from "./manual-testcases/update-shared-step-group.js";
+export {
   editManualTestCaseDataTool,
   handleEditManualTestCaseData,
 } from "./manual-testcases/edit-manual-test-case-data.js";

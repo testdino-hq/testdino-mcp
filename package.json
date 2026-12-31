@@ -1,6 +1,6 @@
 {
   "name": "@testdino/mcp",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "mcpName": "io.github.testdino-hq/testdino-mcp",
   "type": "module",
   "main": "dist/index.js",
@@ -64,5 +64,10 @@
     "dist",
     "README.md",
     "docs"
-  ]
+  ],
+  "overrides": {
+    "@typescript-eslint/typescript-estree@8.56.1": {
+      "minimatch": "^11.0.8"
+    }
+  }
 }

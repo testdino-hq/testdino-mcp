@@ -112,6 +112,22 @@ describe("handleListTestCases", () => {
     expect(url).toContain("page=2");
   });
 
+  it("sends summary only when it is true, and the run tags with it", async () => {
+    mockFetchSuccess({});
+    const query = async (args: Record<string, unknown>) => {
+      await handleListTestCases(
+        createArgs({ projectId: "proj-1", ...args }) as never
+      );
+      return new URL(getLastFetchUrl()).searchParams;
+    };
+
+    const on = await query({ by_status: "flaky", summary: true });
+    expect(on.get("summary")).toBe("true");
+    const off = await query({ by_run_tags: "nightly,staging", summary: false });
+    expect(off.get("by_run_tags")).toBe("nightly,staging");
+    expect(off.has("summary")).toBe(false);
+  });
+
   it("should forward params through full handler pipeline", async () => {
     const mockData = {
       testCases: [

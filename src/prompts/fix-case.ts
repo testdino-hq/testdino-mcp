@@ -8,7 +8,7 @@ import { HUMAN_APPROVAL_GATE } from "./approval-gate.js";
 export const FIX_CASE_PROMPT_NAME = "fix_case";
 
 export const FIX_CASE_DESCRIPTION =
-  "Root-cause and fix one failing test case using its TestDino history. Pulls the failure, its past executions, what changed since it last passed, and any stored AI analysis, then proposes a code change for you to review.";
+  "Root-cause and fix one failing test case using its TestDino history. Pulls the failure, its past executions, and what changed since it last passed, then proposes a code change for you to review.";
 
 export interface FixCaseArgs {
   projectId: string;
@@ -21,18 +21,18 @@ export interface FixCaseArgs {
 function identityStep(args: FixCaseArgs): string {
   // The id is exact; a title 409s when the test runs under several Playwright projects.
   if (args.testcase_id) {
-    return `Call debug_testcase(projectId='${quoteIdentifier(args.projectId)}', testcase_id='${quoteIdentifier(args.testcase_id)}', include_ai_insights=true).`;
+    return `Call debug_testcase(projectId='${quoteIdentifier(args.projectId)}', testcase_id='${quoteIdentifier(args.testcase_id)}').`;
   }
   if (args.testcase_name) {
     const suite = args.suite_file_path
       ? `, suite_file_path='${quoteIdentifier(args.suite_file_path)}'`
       : "";
-    return `Call debug_testcase(projectId='${quoteIdentifier(args.projectId)}', testcase_name='${quoteIdentifier(args.testcase_name)}'${suite}, include_ai_insights=true). If it returns 409 AMBIGUOUS_IDENTITY, pick the candidate by its project and call it again with playwright_project set to that project, or testcase_id set to its pw_test_id — step 1's \`test\` block carries this test's pw_test_id.`;
+    return `Call debug_testcase(projectId='${quoteIdentifier(args.projectId)}', testcase_name='${quoteIdentifier(args.testcase_name)}'${suite}). If it returns 409 AMBIGUOUS_IDENTITY, pick the candidate by its project and call it again with playwright_project set to that project, or testcase_id set to its pw_test_id — step 1's \`test\` block carries this test's pw_test_id.`;
   }
   const runScope = args.testrun_id
     ? `testrun_id='${quoteIdentifier(args.testrun_id)}'`
     : "the most recent run from list_testruns";
-  return `No test case was named. First call list_testcase(projectId='${quoteIdentifier(args.projectId)}', ${runScope}, status='failed') to list the failing cases, ask which one to fix, then call debug_testcase with that testcase_name and include_ai_insights=true.`;
+  return `No test case was named. First call list_testcase(projectId='${quoteIdentifier(args.projectId)}', ${runScope}, status='failed') to list the failing cases, ask which one to fix, then call debug_testcase with that testcase_name.`;
 }
 
 // Every identifier interpolated into instruction text goes through this, not
@@ -77,9 +77,7 @@ Step 1's response also carries \`debugging_rules\` — the short root-cause proc
 
 2. Only when you need more than step 1 gave you.
 ${identityStep(args)}
-Call this for \`ai_fixes\` — \`recommendations\` and \`quickFixes\` — or for the full execution history. These are generated from TestDino's execution data by a model that has never read this repository. A quick fix's code snippet may reference a locator, helper, or API that does not exist here. Check every one against the actual code before acting on it, and discard the ones that do not match. Never apply a snippet unverified.
-If a section reports status "not_generated", "queued", "processing", or "in_progress", do not wait on it — continue, and poll get_ai_insights(projectId, testrun_id, testcase_id) later. A "disabled" status is terminal: AI features are off for this project and polling will not change that.
-Skip this step entirely if step 1 already told you what you need. It is a second round trip for hypotheses, not a required stage.
+Call this for the full execution history: failure patterns, how often each error occurred, and the browsers affected. Skip it if step 1 already told you what you need. It is a second round trip, not a required stage.
 
 3. Propose the fix at the root cause.
 Name the file and line you would change and why that is the cause rather than a symptom. If the evidence points at timing, do not reach for a fixed wait — use a condition the test can actually assert on. If you do not have the application or test code for the failing area, stop at a diagnosis plus concrete investigation steps; do not invent a code change for code you cannot see.
